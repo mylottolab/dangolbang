@@ -19,7 +19,8 @@
     dm_off: '이분은 쪽지를 받지 않도록 해 두었어요.', dm_blocked: '차단한(또는 차단된) 사이라 쪽지를 보낼 수 없어요.', dm_declined: '상대가 쪽지 대화를 거절했어요.',
     dm_pending: '상대가 수락하면 이어서 보낼 수 있어요.', dm_answer_first: '먼저 이 쪽지를 수락해 주세요.',
     call_plan: '통화는 실용형 · 프리미엄형 이용권이 있는 방에서 할 수 있어요.', call_used_up: '올해 통화 시간을 다 썼어요. 사장님께 보충을 부탁해 보세요.',
-    guest_calls_off: '이 방은 사장님이 손님끼리 통화를 꺼 두었어요. 사장님과는 통화할 수 있어요.', call_off: '이분은 통화 받기를 꺼 두었어요.', no_plan: '이용권이 있을 때 살 수 있어요.', addon_plan: '이 방 요금제에서는 쓸 수 없는 보충권이에요.', ppo_none: '폰플러스원 요금제가 있을 때 쓸 수 있어요.', owner_exists: '이미 사장님이 계신 방이에요.', ppo_limit: '폰플러스원 요금제의 단골방 개수를 다 썼어요.'
+    guest_calls_off: '이 방은 사장님이 손님끼리 통화를 꺼 두었어요. 사장님과는 통화할 수 있어요.', call_off: '이분은 통화 받기를 꺼 두었어요.', no_plan: '이용권이 있을 때 살 수 있어요.', addon_plan: '이 방 요금제에서는 쓸 수 없는 보충권이에요.', ppo_none: '폰플러스원 요금제가 있을 때 쓸 수 있어요.', owner_exists: '이미 사장님이 계신 방이에요.', ppo_limit: '폰플러스원 요금제의 단골방 개수를 다 썼어요.',
+    banned: '운영 규칙 위반으로 잠시 이용이 멈춰 있어요. 문의: weapps.kr@gmail.com', room_blocked: '운영팀이 멈춘 방이라 지금은 쓸 수 없어요.', blocked: '운영팀이 멈춘 방이라 지금은 읽기만 돼요.'
   };
   function $(id){ return document.getElementById(id); }
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }

@@ -8,9 +8,9 @@
 <meta name="theme-color" content="#C2410C">
 <link rel="icon" href="icon.svg">
 <!-- 🏠 단골방 안: 가게 프로필 · 특가 띠(1~5, 가운데) · 대화 · 주문(공개/비공개 — 비공개는 남에게 ???) · 주문 응답 · 사장님 메뉴. 2026-12-10 -->
-<link rel="stylesheet" href="dgb.css?v=20261210f">
+<link rel="stylesheet" href="dgb.css?v=20261210g">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="dgb.js?v=20261210f"></script>
+<script src="dgb.js?v=20261210g"></script>
 <script src="homeicon.js?v=20261210a"></script>
 <style>
 body{ display:flex; flex-direction:column; min-height:100vh; min-height:100dvh; }
@@ -144,6 +144,7 @@ details.rule summary{ font-weight:800; cursor:pointer; }
     else if (R.state === 'locked') h = '<div class="state locked">이용 기간이 끝나 읽기만 되는 방이에요<button class="pill" type="button" data-pass>다시 열기</button></div>';
     else if (R.state === 'wait_pay') h = '<div class="state wait_pay">사장님이 이용권을 결제하면 열리는 방이에요<button class="pill" type="button" data-pass>이용권</button></div>';
     else if (R.state === 'closed') h = '<div class="state locked">폐업한 가게의 방이에요</div>';
+    else if (R.state === 'blocked') h = '<div class="state locked">운영 규칙 때문에 운영팀이 잠시 멈춘 방이에요(읽기만 돼요)</div>';
     D.$('state').innerHTML = h;
     var b = D.$('state').querySelector('[data-pass]'); if (b) b.onclick = passSheet;
   }
@@ -412,7 +413,7 @@ details.rule summary{ font-weight:800; cursor:pointer; }
       (member() ? '<a class="opt" href="dm.html">쪽지함</a>' : '') + '<button class="opt" type="button" data-a="pass">이용권 · 무료 기간</button><button class="opt" type="button" data-a="share">방 알리기</button><button class="opt" type="button" data-a="pin">바탕화면에 바로가기 만들기</button>' +
       (isOwner() ? '<button class="opt" type="button" data-a="deal">특가 올리기 (' + (R.deals || []).length + ' / 5)</button><button class="opt" type="button" data-a="set">방 설정 (입장 방식 · 가게 정보)</button><button class="opt" type="button" data-a="pend">입장 기다리는 손님</button>' : '') +
       (member() && !isOwner() && !R.shop.owner ? '<button class="opt" type="button" data-a="owner">이 가게 사장님이세요?</button>' : '') +
-      '<button class="opt" type="button" data-a="report">가게 정보가 달라요 · 신고</button><a class="opt" href="./">다른 단골방 찾기</a></div>');
+      '<button class="opt" type="button" data-a="report">가게 정보가 달라요 · 신고</button><a class="opt" href="./">다른 단골방 찾기</a><a class="opt" href="delete.html" style="color:var(--sub);font-size:14px">계정 삭제</a></div>');
     s.el.querySelectorAll('[data-a]').forEach(function(b){ b.onclick = function(){ var a = b.getAttribute('data-a'); s.close();
       ({ me: meSheet, pass: passSheet, share: shareRoom, pin: function(){ HomeIcon.open({ lang: 'ko' }); }, deal: dealPostSheet, set: setSheet, pend: pendSheet,
          owner: async function(){

@@ -8,9 +8,9 @@
 <meta name="theme-color" content="#C2410C">
 <link rel="icon" href="icon.svg">
 <!-- 🏠 단골방 안: 가게 프로필 · 특가 띠(1~5, 가운데) · 대화 · 주문(공개/비공개 — 비공개는 남에게 ???) · 주문 응답 · 사장님 메뉴. 2026-12-10 -->
-<link rel="stylesheet" href="dgb.css?v=20261210d">
+<link rel="stylesheet" href="dgb.css?v=20261210e">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="dgb.js?v=20261210d"></script>
+<script src="dgb.js?v=20261210e"></script>
 <style>
 body{ display:flex; flex-direction:column; min-height:100vh; min-height:100dvh; }
 .wrap{ max-width:560px; width:100%; margin:0 auto; flex:1; display:flex; flex-direction:column; background:var(--bg); }
@@ -391,9 +391,11 @@ details.rule summary{ font-weight:800; cursor:pointer; }
         (R.plan !== 'basic' ? '<span class="hint" style="color:var(--ownText)">올해 남은 통화: 음성 ' + R.voice_left.toLocaleString() + '분' + (R.plan === 'premium' ? ' · 영상 ' + R.video_left.toLocaleString() + '분' : '') + ' · 사진 보관 ' + R.store_gb + 'GB</span>' : '') + '</div>' : '') +
       PL.map(function(p){ var on = cur === ({ dangolbang_room_1y: 'basic', dangolbang_plus_1y: 'plus', dangolbang_premium_1y: 'premium' })[p[0]];
         return '<div class="card"' + (on ? ' style="border:1.5px solid var(--acc)"' : '') + '><div style="display:flex;justify-content:space-between;gap:8px"><b>' + p[1] + (on ? ' <span class="tag acc">지금</span>' : '') + '</b><b style="color:var(--acc)">' + p[2] + ' / 1년</b></div><span class="hint">' + p[3] + '</span><button class="btn' + (on ? ' g' : '') + '" type="button" data-buy="' + p[0] + '" style="min-height:44px">' + (on ? '1년 더 늘리기' : !cur ? p[1] + ' 결제하기' : RANK[p[0]] > RANK[cur] ? p[1] + '으로 올리기' : '이 값만큼 지금 상품 기간 더하기') + '</button></div>'; }).join('') +
-      '<p class="hint">통화 한도는 방 전체가 함께 써요. 자동으로 연장되지 않아요. 손님이 결제하면 「방을 열어 준 단골」 훈장이 붙어요. 중간에 올리면 남은 기간의 값만큼 날짜를 더해 드려요.</p>' +
-      (isOwner() && live ? '<div class="sec">보충권 (사장님)</div><div class="card"><span class="hint">모자랄 때 방 한도를 늘려요. 이용권 기간 동안 써요.</span><div class="row"><button class="btn g" type="button" data-buy="dangolbang_voice_300" style="font-size:13px">음성 +300분<br>3,300원</button><button class="btn g" type="button" data-buy="dangolbang_video_100" style="font-size:13px">영상 +100분<br>3,300원</button><button class="btn g" type="button" data-buy="dangolbang_store_1g" style="font-size:13px">사진 +1GB<br>1,100원</button></div></div>' : '') +
-      '<div class="card"><b>사장님께 이 방을 알려 주세요</b><span class="hint">사장님이 들어오시면 특가와 주문을 쓸 수 있어요.</span><button class="btn g" type="button" id="pShare">방 알리기 (카카오톡 · 문자 · 복사)</button></div>');
+      '<p class="hint">통화 한도는 방 전체가 함께 써요. 자동으로 연장되지 않아요. 이용권 · 보충권은 사장님도 단골도 살 수 있고, 단골이 결제하면 훈장이 붙어요. 중간에 올리면 남은 기간의 값만큼 날짜를 더해 드려요.</p>' +
+      (member() && live && R.plan !== 'basic' ? '<div class="sec">보충권 · 누구나 살 수 있어요</div><div class="card"><span class="hint">모자랄 때 방 전체 한도를 늘려요. 이용권 기간 동안 써요. 단골이 보충하면 이름 옆에 훈장이 붙어요.</span><div class="row"><button class="btn g" type="button" data-buy="dangolbang_voice_300" style="font-size:13px">음성 +300분<br>3,300원</button>' +
+        (R.plan === 'premium' ? '<button class="btn g" type="button" data-buy="dangolbang_video_100" style="font-size:13px">영상 +100분<br>3,300원</button>' : '') + '<button class="btn g" type="button" data-buy="dangolbang_store_1g" style="font-size:13px">사진 +1GB<br>1,100원</button></div>' +
+        (!isOwner() ? '<div class="warnbox">사장님이 「손님끼리 통화」를 꺼 두시면, 보충한 통화 분은 사장님과의 통화에만 쓰여요.' + (R.guest_calls === false ? ' <b>지금은 꺼져 있어요.</b>' : '') + '</div>' : '') + '</div>' : '') +
+      (R.shop.owner ? '' : '<div class="card"><b>사장님께 이 방을 알려 주세요</b><span class="hint">사장님이 들어오시면 특가와 주문을 쓸 수 있어요.</span><button class="btn g" type="button" id="pShare">방 알리기 (카카오톡 · 문자 · 복사)</button></div>'));
     s.el.querySelectorAll('[data-buy]').forEach(function(b){ b.onclick = function(){ D.toast('결제는 단골방 앱에서 할 수 있어요(앱 준비 중).'); }; });
     var b = s.el.querySelector('#pShare'); if (b) b.onclick = shareRoom;
   }

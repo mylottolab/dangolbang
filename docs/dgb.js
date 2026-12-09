@@ -15,7 +15,9 @@
     no_owner: '사장님이 아직 오시지 않은 방이라 주문을 받을 수 없어요.', owner_self: '사장님은 자기 가게에 주문할 수 없어요.',
     noshow_block: '「안 오심」이 여러 번 있어 잠시 이 방에서 주문할 수 없어요.', too_many: '오늘은 더 보낼 수 없어요. 내일 다시 해 주세요.',
     not_owner: '사장님만 할 수 있어요.', title: '상품명을 적어 주세요.', price: '특판가는 시중가보다 낮게 적어 주세요.', until: '기간은 오늘부터 90일 안으로 골라 주세요.',
-    max_deals: '특가는 동시에 5개까지예요. 하나를 내린 뒤 올려 주세요.', mode: '입장 방식을 다시 골라 주세요.', not_pending: '이미 처리된 신청이에요.', not_allowed: '할 수 없는 일이에요.', status: '다시 골라 주세요.'
+    max_deals: '특가는 동시에 5개까지예요. 하나를 내린 뒤 올려 주세요.', mode: '입장 방식을 다시 골라 주세요.', not_pending: '이미 처리된 신청이에요.', not_allowed: '할 수 없는 일이에요.', status: '다시 골라 주세요.', self: '나 자신에게는 할 수 없어요.',
+    dm_off: '이분은 쪽지를 받지 않도록 해 두었어요.', dm_blocked: '차단한(또는 차단된) 사이라 쪽지를 보낼 수 없어요.', dm_declined: '상대가 쪽지 대화를 거절했어요.',
+    dm_pending: '상대가 수락하면 이어서 보낼 수 있어요.', dm_answer_first: '먼저 이 쪽지를 수락해 주세요.'
   };
   function $(id){ return document.getElementById(id); }
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -36,10 +38,10 @@
   /* 로그인 없이도 되는 것(찾기 · 미리 보기)은 바로, 나머지는 계정을 만든 뒤 */
   async function rpc(fn, args, noLogin){ if (!noLogin) await ready(); var r = await sb.rpc(fn, args || {}); if (r.error) throw r.error; return r.data; }
   /* 알림: 보낸 글 번호를 알림 함수에 넘김(실패해도 조용히) */
-  async function notify(msg){
+  async function notify(msg, dm){
     if (!msg) return;
     try { var s = (await sb.auth.getSession()).data.session; if (!s) return;
-      fetch(URL0 + '/functions/v1/dangolbang-notify', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + s.access_token, apikey: KEY0 }, body: JSON.stringify({ msg: msg }) }).catch(function(){});
+      fetch(URL0 + '/functions/v1/dangolbang-notify', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + s.access_token, apikey: KEY0 }, body: JSON.stringify(dm ? { dm: msg } : { msg: msg }) }).catch(function(){});
     } catch (e) {}
   }
   function won(n){ return (Number(n) || 0).toLocaleString('ko-KR') + '원'; }

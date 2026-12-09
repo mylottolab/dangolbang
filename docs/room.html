@@ -8,9 +8,9 @@
 <meta name="theme-color" content="#C2410C">
 <link rel="icon" href="icon.svg">
 <!-- 🏠 단골방 안: 가게 프로필 · 특가 띠(1~5, 가운데) · 대화 · 주문(공개/비공개 — 비공개는 남에게 ???) · 주문 응답 · 사장님 메뉴. 2026-12-10 -->
-<link rel="stylesheet" href="dgb.css?v=20261210e">
+<link rel="stylesheet" href="dgb.css?v=20261210f">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="dgb.js?v=20261210e"></script>
+<script src="dgb.js?v=20261210f"></script>
 <script src="homeicon.js?v=20261210a"></script>
 <style>
 body{ display:flex; flex-direction:column; min-height:100vh; min-height:100dvh; }
@@ -415,7 +415,13 @@ details.rule summary{ font-weight:800; cursor:pointer; }
       '<button class="opt" type="button" data-a="report">가게 정보가 달라요 · 신고</button><a class="opt" href="./">다른 단골방 찾기</a></div>');
     s.el.querySelectorAll('[data-a]').forEach(function(b){ b.onclick = function(){ var a = b.getAttribute('data-a'); s.close();
       ({ me: meSheet, pass: passSheet, share: shareRoom, pin: function(){ HomeIcon.open({ lang: 'ko' }); }, deal: dealPostSheet, set: setSheet, pend: pendSheet,
-         owner: function(){ D.sheet('<h3>사장님이세요?</h3><p class="hint" style="font-size:14px;color:var(--sub)">단골방 앱에서 「사장님으로」 이용권을 결제하시면 바로 「사장님」 표시가 붙고, 특가 올리기 · 주문 받기 · 방 설정을 쓸 수 있어요.</p>'); },
+         owner: async function(){
+           var info = { ppo: false }; try { info = await D.rpc('dgb_ppo_info'); } catch (e) {}
+           var s2 = D.sheet('<h3>사장님이세요?</h3>' + (info.ppo
+             ? '<p class="hint" style="font-size:14px;color:var(--sub)">폰플러스원 요금제에 단골방 사장님 이용권이 들어 있어요(' + (info.limit == null ? '여러' : info.limit) + '곳 · 지금 ' + info.used + '곳). 결제 없이 바로 「사장님」으로 등록돼요.</p><button class="btn own" type="button" id="ppoOwn">폰플러스원 요금제로 사장님 등록</button>'
+             : '<p class="hint" style="font-size:14px;color:var(--sub)">단골방 앱에서 「사장님으로」 이용권을 결제하시면 바로 「사장님」 표시가 붙고, 특가 올리기 · 주문 받기 · 방 설정을 쓸 수 있어요.</p>'));
+           var pb = s2.el.querySelector('#ppoOwn'); if (pb) pb.onclick = async function(){ try { var r = await D.rpc('dgb_ppo_owner', { p_room: RID }); if (!r.ok) return D.toast(D.errText(r.error)); s2.close(); D.toast('사장님으로 등록됐어요!'); loadRoom(); } catch (e) { D.toast(D.errText(e)); } };
+         },
          report: async function(){ try { var r = await D.rpc('dgb_report', { p_room: RID, p_target: 'shop', p_target_id: RID, p_reason: '정보가 달라요' }); D.toast(r.ok ? '알려 주셔서 고마워요. 확인할게요.' : D.errText(r.error)); } catch (e) { D.toast(D.errText(e)); } } })[a]();
     }; });
   };

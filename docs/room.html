@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="dgb.css?v=20261210e">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="dgb.js?v=20261210e"></script>
+<script src="homeicon.js?v=20261210a"></script>
 <style>
 body{ display:flex; flex-direction:column; min-height:100vh; min-height:100dvh; }
 .wrap{ max-width:560px; width:100%; margin:0 auto; flex:1; display:flex; flex-direction:column; background:var(--bg); }
@@ -115,15 +116,18 @@ details.rule summary{ font-weight:800; cursor:pointer; }
     catch (e) { D.$('prof').innerHTML = '<p class="err">' + esc(D.errText(e)) + '</p>'; return; }
     if (!R || !R.ok) { D.$('prof').innerHTML = '<p class="err">' + esc(D.errText(R && R.error)) + '</p>'; return; }
     var s = R.shop; document.title = s.name + ' 단골방';
+    try { HomeIcon.set(s.name, s.photos && s.photos[0], '#C2410C'); } catch (e) {}
     D.$('heroP').innerHTML = s.photos && s.photos[0] ? '<img alt="" src="' + esc(s.photos[0]) + '">' : esc(D.first(s.name));
     D.$('prof').innerHTML = '<div class="l1"><h1>' + esc(s.name) + '</h1>' + (s.owner ? '<span class="tag own">사장님 있음</span>' : '<span class="tag no">사장님 미확인</span>') +
       '<span class="hint">' + esc(s.category) + ' · 단골 ' + R.members + '명' + (R.medals ? ' · 훈장 단골 ' + R.medals + '명' : '') + '</span></div>' +
       '<div class="l2">' + esc(s.area) + (s.hours ? ' · ' + esc(s.hours) : '') + '</div>' + (s.intro ? '<div class="intro">' + esc(s.intro) + '</div>' : '') +
       '<div class="acts">' + (s.phone ? '<a class="btn og" href="tel:' + esc(s.phone) + '">' + ICO.tel + '가게 전화 ' + esc(s.phone) + '</a>' : '') +
       (s.owner ? '<button class="btn og" type="button" id="anonCall">' + ICO.tel + '사장님께 익명 통화</button>' : '') +
-      '<button class="btn g" type="button" id="shareBtn">방 알리기</button></div>';
+      '<button class="btn g" type="button" id="shareBtn">방 알리기</button></div>' +
+      '<button type="button" id="pinBtn" style="align-self:flex-start;background:none;border:0;padding:2px 0;color:var(--acc);font:inherit;font-size:13px;font-weight:800;cursor:pointer">📌 이 가게를 바탕화면에 바로가기로</button>';
     var ac = D.$('anonCall'); if (ac) ac.onclick = function(){ D.toast('번호를 숨긴 통화는 단골방 앱에서 할 수 있어요(앱 준비 중).'); };
     D.$('shareBtn').onclick = shareRoom;
+    D.$('pinBtn').onclick = function(){ HomeIcon.open({ lang: 'ko' }); };
     drawDeals(); drawState(); drawJoin();
   }
   function drawDeals(){
@@ -405,12 +409,12 @@ details.rule summary{ font-weight:800; cursor:pointer; }
     if (!R) return;
     var s = D.sheet('<h3>' + esc(R.shop.name) + ' 단골방</h3><div class="card" style="padding:0 12px">' +
       (member() ? '<button class="opt" type="button" data-a="me">내 설정 (닉네임 · 알림 · 통화)</button>' : '') +
-      (member() ? '<a class="opt" href="dm.html">쪽지함</a>' : '') + '<button class="opt" type="button" data-a="pass">이용권 · 무료 기간</button><button class="opt" type="button" data-a="share">방 알리기</button>' +
+      (member() ? '<a class="opt" href="dm.html">쪽지함</a>' : '') + '<button class="opt" type="button" data-a="pass">이용권 · 무료 기간</button><button class="opt" type="button" data-a="share">방 알리기</button><button class="opt" type="button" data-a="pin">바탕화면에 바로가기 만들기</button>' +
       (isOwner() ? '<button class="opt" type="button" data-a="deal">특가 올리기 (' + (R.deals || []).length + ' / 5)</button><button class="opt" type="button" data-a="set">방 설정 (입장 방식 · 가게 정보)</button><button class="opt" type="button" data-a="pend">입장 기다리는 손님</button>' : '') +
       (member() && !isOwner() && !R.shop.owner ? '<button class="opt" type="button" data-a="owner">이 가게 사장님이세요?</button>' : '') +
       '<button class="opt" type="button" data-a="report">가게 정보가 달라요 · 신고</button><a class="opt" href="./">다른 단골방 찾기</a></div>');
     s.el.querySelectorAll('[data-a]').forEach(function(b){ b.onclick = function(){ var a = b.getAttribute('data-a'); s.close();
-      ({ me: meSheet, pass: passSheet, share: shareRoom, deal: dealPostSheet, set: setSheet, pend: pendSheet,
+      ({ me: meSheet, pass: passSheet, share: shareRoom, pin: function(){ HomeIcon.open({ lang: 'ko' }); }, deal: dealPostSheet, set: setSheet, pend: pendSheet,
          owner: function(){ D.sheet('<h3>사장님이세요?</h3><p class="hint" style="font-size:14px;color:var(--sub)">단골방 앱에서 「사장님으로」 이용권을 결제하시면 바로 「사장님」 표시가 붙고, 특가 올리기 · 주문 받기 · 방 설정을 쓸 수 있어요.</p>'); },
          report: async function(){ try { var r = await D.rpc('dgb_report', { p_room: RID, p_target: 'shop', p_target_id: RID, p_reason: '정보가 달라요' }); D.toast(r.ok ? '알려 주셔서 고마워요. 확인할게요.' : D.errText(r.error)); } catch (e) { D.toast(D.errText(e)); } } })[a]();
     }; });

@@ -43,7 +43,7 @@
     } catch (e) {}
   }
   function won(n){ return (Number(n) || 0).toLocaleString('ko-KR') + '원'; }
-  function first(s){ s = String(s || '?').trim(); return s ? Array.from(s)[0] : '?'; }
+  function first(s){ s = String(s || '').replace(/\[[^\]]*\]/g, ''); var m = s.match(/[\p{L}\p{N}]/u); return m ? m[0] : '?'; }   // [시험] 같은 머리말 · 기호는 건너뜀
   function photo(path, label){ return path ? '<img alt="" src="' + esc(path) + '">' : esc(first(label)); }
   function hm(t){ var d = new Date(t); return (d.getHours() < 12 ? '오전 ' : '오후 ') + ((d.getHours() % 12) || 12) + ':' + String(d.getMinutes()).padStart(2, '0'); }
   function ymd(t){ var d = new Date(t); return d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일'; }

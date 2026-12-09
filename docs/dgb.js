@@ -17,7 +17,9 @@
     not_owner: '사장님만 할 수 있어요.', title: '상품명을 적어 주세요.', price: '특판가는 시중가보다 낮게 적어 주세요.', until: '기간은 오늘부터 90일 안으로 골라 주세요.',
     max_deals: '특가는 동시에 5개까지예요. 하나를 내린 뒤 올려 주세요.', mode: '입장 방식을 다시 골라 주세요.', not_pending: '이미 처리된 신청이에요.', not_allowed: '할 수 없는 일이에요.', status: '다시 골라 주세요.', self: '나 자신에게는 할 수 없어요.',
     dm_off: '이분은 쪽지를 받지 않도록 해 두었어요.', dm_blocked: '차단한(또는 차단된) 사이라 쪽지를 보낼 수 없어요.', dm_declined: '상대가 쪽지 대화를 거절했어요.',
-    dm_pending: '상대가 수락하면 이어서 보낼 수 있어요.', dm_answer_first: '먼저 이 쪽지를 수락해 주세요.'
+    dm_pending: '상대가 수락하면 이어서 보낼 수 있어요.', dm_answer_first: '먼저 이 쪽지를 수락해 주세요.',
+    call_plan: '통화는 실용형 · 프리미엄형 이용권이 있는 방에서 할 수 있어요.', call_used_up: '올해 통화 시간을 다 썼어요. 사장님께 보충을 부탁해 보세요.',
+    guest_calls_off: '이 방은 사장님이 손님끼리 통화를 꺼 두었어요. 사장님과는 통화할 수 있어요.', call_off: '이분은 통화 받기를 꺼 두었어요.', no_plan: '이용권이 있을 때 살 수 있어요.'
   };
   function $(id){ return document.getElementById(id); }
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }

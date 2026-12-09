@@ -8,9 +8,9 @@
 <meta name="theme-color" content="#C2410C">
 <link rel="icon" href="icon.svg">
 <!-- 🏠 단골방 안: 가게 프로필 · 특가 띠(1~5, 가운데) · 대화 · 주문(공개/비공개 — 비공개는 남에게 ???) · 주문 응답 · 사장님 메뉴. 2026-12-10 -->
-<link rel="stylesheet" href="dgb.css?v=20261210c">
+<link rel="stylesheet" href="dgb.css?v=20261210d">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="dgb.js?v=20261210c"></script>
+<script src="dgb.js?v=20261210d"></script>
 <style>
 body{ display:flex; flex-direction:column; min-height:100vh; min-height:100dvh; }
 .wrap{ max-width:560px; width:100%; margin:0 auto; flex:1; display:flex; flex-direction:column; background:var(--bg); }
@@ -355,7 +355,7 @@ details.rule summary{ font-weight:800; cursor:pointer; }
     s.el.querySelectorAll('[data-a]').forEach(function(b){ b.onclick = async function(){
       if (b.disabled) return; var a = b.getAttribute('data-a');
       try {
-        if (a === 'call') { s.close(); return D.toast('번호를 숨긴 통화는 단골방 앱에서 할 수 있어요(앱 준비 중).'); }
+        if (a === 'call') { var cc = await D.rpc('dgb_call_check', { p_room: RID, p_mid: mid, p_video: false }); s.close(); return D.toast(cc.ok ? '번호를 숨긴 통화는 단골방 앱에서 걸 수 있어요(앱 준비 중).' : D.errText(cc.error)); }
         if (a === 'dm') { s.close(); if (th && th.state !== 'declined' && !(th.state === 'pending' && th.starter_me)) { location.href = 'dm.html?t=' + th.id; return; } if (th && th.state === 'pending') return D.toast(D.ERR.dm_pending); if (th) return D.toast(D.ERR.dm_declined); return dmFirst(c); }
         if (a === 'block') { var r = await D.rpc('dgb_block_mid', { p_room: RID, p_mid: mid, p_on: !c.blocked }); s.close(); D.toast(r.ok ? (r.blocked ? '차단했어요. 이분의 글이 보이지 않아요.' : '차단을 풀었어요.') : D.errText(r.error)); loadMsgs(true); return; }
         if (a === 'report') { var why = await pickReason(); if (!why) return; var p = await D.rpc('dgb_report', { p_room: RID, p_target: 'user', p_target_id: RID + ':' + mid, p_reason: why }); s.close(); return D.toast(p.ok ? '신고했어요. 운영팀이 24시간 안에 살펴봐요.' : D.errText(p.error)); }
@@ -382,15 +382,20 @@ details.rule summary{ font-weight:800; cursor:pointer; }
   }
   /* ── 이용권 ── */
   function passSheet(){
-    var left = R.state === 'trial' ? daysLeft(R.trial_until) : 0;
-    D.sheet('<h3>' + esc(R.shop.name) + ' 방 이용권</h3>' +
+    var left = R.state === 'trial' ? daysLeft(R.trial_until) : 0, live = R.state === 'live';
+    var PL = [['dangolbang_room_1y', '기본형', '9,900원', '대화 · 쪽지 · 특가 · 주문 무제한'], ['dangolbang_plus_1y', '실용형', '19,800원', '+ 사진 올리기(3GB) · 번호 숨김 음성 통화 연 3,600분'], ['dangolbang_premium_1y', '프리미엄형', '33,000원', '+ 영상통화(4명까지) 연 600분 · 음성 연 7,200분 · 사진 6GB']];
+    var cur = live ? R.plan : null, RANK = { basic: 1, plus: 2, premium: 3, dangolbang_room_1y: 1, dangolbang_plus_1y: 2, dangolbang_premium_1y: 3 };
+    var s = D.sheet('<h3>' + esc(R.shop.name) + ' 방 이용권</h3>' +
       (R.state === 'trial' ? '<div class="card" style="background:var(--dark);color:var(--darkInk);border:0"><b style="font-size:26px;color:#FDBA74">D-' + left + '</b><span style="font-size:13px">' + D.ymd(R.trial_until) + '에 무료 기간이 끝나요. 그 전에 누구든 이용권을 결제하면 방이 1년 동안 열려요. 결제하지 않아도 방은 지워지지 않고 읽기만 되는 방이 돼요.</span></div>' : '') +
-      (R.plan_until ? '<p class="hint">이용권: ' + D.ymd(R.plan_until) + '까지</p>' : '') +
-      '<div class="card"><b>1년 이용권 · 9,900원</b><span class="hint">사장님도 손님도 결제할 수 있어요. 손님이 결제하면 이름 옆에 「방을 열어 준 단골」 훈장이 붙어요. 자동으로 연장되지 않아요.</span>' +
-      '<span class="hint">무료 기간에는 대화 · 특가 보기만 되고, 번호 숨김 통화 · 영상통화는 이용권이 있어야 열려요.</span></div>' +
-      '<button class="btn" type="button" onclick="DGB.toast(\'이용권 결제는 단골방 앱에서 할 수 있어요(앱 준비 중).\')">이용권 결제하기</button>' +
+      (live ? '<div class="card" style="background:var(--ownBg);border-color:var(--own)"><b style="color:var(--ownText)">지금: ' + esc(R.plan_name) + ' · ' + D.ymd(R.plan_until) + '까지</b>' +
+        (R.plan !== 'basic' ? '<span class="hint" style="color:var(--ownText)">올해 남은 통화: 음성 ' + R.voice_left.toLocaleString() + '분' + (R.plan === 'premium' ? ' · 영상 ' + R.video_left.toLocaleString() + '분' : '') + ' · 사진 보관 ' + R.store_gb + 'GB</span>' : '') + '</div>' : '') +
+      PL.map(function(p){ var on = cur === ({ dangolbang_room_1y: 'basic', dangolbang_plus_1y: 'plus', dangolbang_premium_1y: 'premium' })[p[0]];
+        return '<div class="card"' + (on ? ' style="border:1.5px solid var(--acc)"' : '') + '><div style="display:flex;justify-content:space-between;gap:8px"><b>' + p[1] + (on ? ' <span class="tag acc">지금</span>' : '') + '</b><b style="color:var(--acc)">' + p[2] + ' / 1년</b></div><span class="hint">' + p[3] + '</span><button class="btn' + (on ? ' g' : '') + '" type="button" data-buy="' + p[0] + '" style="min-height:44px">' + (on ? '1년 더 늘리기' : !cur ? p[1] + ' 결제하기' : RANK[p[0]] > RANK[cur] ? p[1] + '으로 올리기' : '이 값만큼 지금 상품 기간 더하기') + '</button></div>'; }).join('') +
+      '<p class="hint">통화 한도는 방 전체가 함께 써요. 자동으로 연장되지 않아요. 손님이 결제하면 「방을 열어 준 단골」 훈장이 붙어요. 중간에 올리면 남은 기간의 값만큼 날짜를 더해 드려요.</p>' +
+      (isOwner() && live ? '<div class="sec">보충권 (사장님)</div><div class="card"><span class="hint">모자랄 때 방 한도를 늘려요. 이용권 기간 동안 써요.</span><div class="row"><button class="btn g" type="button" data-buy="dangolbang_voice_300" style="font-size:13px">음성 +300분<br>3,300원</button><button class="btn g" type="button" data-buy="dangolbang_video_100" style="font-size:13px">영상 +100분<br>3,300원</button><button class="btn g" type="button" data-buy="dangolbang_store_1g" style="font-size:13px">사진 +1GB<br>1,100원</button></div></div>' : '') +
       '<div class="card"><b>사장님께 이 방을 알려 주세요</b><span class="hint">사장님이 들어오시면 특가와 주문을 쓸 수 있어요.</span><button class="btn g" type="button" id="pShare">방 알리기 (카카오톡 · 문자 · 복사)</button></div>');
-    var b = document.getElementById('pShare'); if (b) b.onclick = shareRoom;
+    s.el.querySelectorAll('[data-buy]').forEach(function(b){ b.onclick = function(){ D.toast('결제는 단골방 앱에서 할 수 있어요(앱 준비 중).'); }; });
+    var b = s.el.querySelector('#pShare'); if (b) b.onclick = shareRoom;
   }
   function shareRoom(){ D.share(R.shop.name + ' 단골방', '🏠 ' + R.shop.name + '(' + R.shop.area + ') 단골방에 놀러 오세요! 사장님 특가 · 바로 주문 · 단골 이야기', 'https://dangolbang.kr/room.html?r=' + RID); }
   /* ── 메뉴: 내 설정 · 사장님 메뉴 ── */
@@ -449,12 +454,14 @@ details.rule summary{ font-weight:800; cursor:pointer; }
     var sh = R.shop, mode = R.mode;
     var s = D.sheet('<h3>방 설정</h3><div class="sec">입장 방식</div><div class="seg" id="mSeg"><button type="button" data-v="open" class="' + (mode === 'open' ? 'on' : '') + '">열린 방 (기본)<small>누구나 바로 들어와요</small></button><button type="button" data-v="approval" class="' + (mode === 'approval' ? 'on' : '') + '">승인 후 입장<small>사장님이 수락해야 들어와요</small></button></div>' +
       '<label class="chk"><input type="checkbox" id="mPhone"' + (sh.phone ? ' checked' : '') + '>가게 전화번호 방에 보이기</label>' +
+      '<label class="chk"><input type="checkbox" id="mGuest"' + (R.guest_calls !== false ? ' checked' : '') + '>손님끼리 통화 허용</label>' +
+      '<div class="warnbox" style="margin-top:-4px">허용하시면 방 전체 통화 이용 한도가 좀 더 일찍 소진될 수 있어요. 끄시면 사장님 ↔ 손님 통화만 돼요.</div>' +
       '<label>영업시간<input id="mHours" maxlength="100" value="' + esc(sh.hours || '') + '" placeholder="예: 매일 10:30–21:00 · 일요일 쉼"></label>' +
       '<label>한 줄 소개<input id="mIntro" maxlength="300" value="' + esc(sh.intro || '') + '"></label>' +
       '<button class="btn own" type="button" id="mGo">저장</button>');
     s.el.querySelectorAll('#mSeg [data-v]').forEach(function(b){ b.onclick = function(){ mode = b.getAttribute('data-v'); s.el.querySelectorAll('#mSeg [data-v]').forEach(function(x){ x.classList.toggle('on', x === b); }); }; });
     s.el.querySelector('#mGo').onclick = async function(){
-      try { var r = await D.rpc('dgb_room_set', { p_room: RID, p: { mode: mode, phone_show: s.el.querySelector('#mPhone').checked, hours: s.el.querySelector('#mHours').value, intro: s.el.querySelector('#mIntro').value } });
+      try { var r = await D.rpc('dgb_room_set', { p_room: RID, p: { mode: mode, guest_calls: s.el.querySelector('#mGuest').checked, phone_show: s.el.querySelector('#mPhone').checked, hours: s.el.querySelector('#mHours').value, intro: s.el.querySelector('#mIntro').value } });
         if (!r.ok) return D.toast(D.errText(r.error)); s.close(); D.toast('저장했어요.'); loadRoom(); } catch (e) { D.toast(D.errText(e)); }
     };
   }

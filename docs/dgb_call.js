@@ -162,7 +162,7 @@
     if (window.PPO_GARIM) { D.toast('통화는 단골방 앱에서 할 수 있어요.'); return false; }
     return true;
   }
-  var ERRS = { call_plan: '통화는 실용형(음성) · 프리미엄형(영상) 방에서 쓸 수 있어요.', call_used_up: '이 방의 통화 한도를 다 썼어요. ☰ → 이용권에서 보충할 수 있어요.',
+  var ERRS = { call_plan: '이용권이 켜진 방에서 통화할 수 있어요.', call_used_up: '이 방의 통화 한도를 다 썼어요. ☰ → 이용권에서 보충할 수 있어요.',
     guest_calls_off: '사장님이 손님끼리 통화를 꺼 두셨어요. 쪽지를 보내 보세요.', call_off: '이분은 지금 통화를 받지 않아요. 쪽지를 보내 보세요.',
     line_busy: '지금 다른 통화 중이에요. 잠시 뒤 다시 걸어 주세요.', too_many: '잠시 뒤에 다시 걸어 주세요.', dm_blocked: '통화할 수 없는 사람이에요.',
     not_member: '방에 들어간 뒤 걸 수 있어요.', not_found: '받을 사람을 찾지 못했어요.', self: '나에게는 걸 수 없어요.' };

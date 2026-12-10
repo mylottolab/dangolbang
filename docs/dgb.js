@@ -98,7 +98,9 @@
   var BIZ = '위브앱솔루션 · 대표 이미화 · 사업자등록번호 206-08-71754<br>경기도 수원시 권선구 수성로47 10동 501호 · 010-9237-9042 · weapps.kr@gmail.com';
   /* 📱 2026-12-10 단골방 앱(안드로이드 · 아이폰) — 앱 안에서만: 알림 주소 맡기기 · 알림 누르면 그 방으로 · 앱 결제.
      앱 표시: 아이폰은 앱이 window.ALIAS_APP='dangolbang' 을 넣고, 안드로이드는 앱 이름표(DGBApp)를 붙입니다. 폰플러스원 안(PPO_GARIM)은 앱이 아님. */
-  if (!window.sb) window.sb = sb;   // aliascall_store.js 가 이 로그인으로 영수증을 보냄
+  if (!window.sb) window.sb = sb;
+  /* 앱 안에서는 바탕화면 바로가기(웹 브라우저 기능) 단추를 숨김 */
+  try { if (isApp()) document.documentElement.classList.add('inapp'); } catch (e) {}   // aliascall_store.js 가 이 로그인으로 영수증을 보냄
   function isApp(){
     try { if (window.PPO_GARIM) return false;
       return window.ALIAS_APP === 'dangolbang' || /DGBApp/.test(navigator.userAgent) || !!(window.AliasNative && AliasNative.appKind && AliasNative.appKind() === 'dangolbang'); } catch (e) { return false; }

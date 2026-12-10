@@ -397,7 +397,7 @@ details.rule summary{ font-weight:800; cursor:pointer; }
   /* ── 이용권 ── */
   function passSheet(){
     var left = R.state === 'trial' ? daysLeft(R.trial_until) : 0, live = R.state === 'live';
-    var PL = [['dangolbang_room_1y', '기본형', '9,900원', '대화 · 쪽지 · 특가 · 주문 무제한'], ['dangolbang_plus_1y', '실용형', '19,800원', '+ 사진 올리기(3GB) · 번호 숨김 음성 통화 연 3,600분'], ['dangolbang_premium_1y', '프리미엄형', '33,000원', '+ 영상통화(4명까지) 연 600분 · 음성 연 7,200분 · 사진 6GB']];
+    var PL = [['dangolbang_room_1y', '기본형', '9,900원', '대화 · 쪽지 · 특가 · 주문 무제한'], ['dangolbang_plus_1y', '실용형', '19,800원', '+ 대화 사진 3GB · 번호 없는 음성 통화 연 3,600분'], ['dangolbang_premium_1y', '프리미엄형', '33,000원', '+ 대화 사진 6GB · 번호 없는 음성 통화 연 7,200분 · 영상 통화 연 600분']];
     var PPO = !!window.PPO_GARIM;   /* 폰플러스원 안: 이용권 · 보충권은 팔지 않음(사장님은 PPO 요금제로) */
     var cur = live ? R.plan : null, RANK = { basic: 1, plus: 2, premium: 3, dangolbang_room_1y: 1, dangolbang_plus_1y: 2, dangolbang_premium_1y: 3 };
     var s = D.sheet('<h3>' + esc(R.shop.name) + ' 방 이용권</h3>' +

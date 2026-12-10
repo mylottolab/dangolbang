@@ -12,6 +12,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="dgb.js?v=20261210h"></script>
 <script src="aliascall_store.js?v=20261210h"></script>
+<script src="dgb_call.js?v=20261210h"></script>
 <script src="homeicon.js?v=20261210a"></script>
 <style>
 body{ display:flex; flex-direction:column; min-height:100vh; min-height:100dvh; }
@@ -89,6 +90,7 @@ details.rule summary{ font-weight:800; cursor:pointer; }
   <div id="replyBar" hidden><span id="replyTxt"></span><button class="pill" type="button" id="replyX">취소</button></div>
   <div class="bar" id="bar" hidden>
     <button class="ord" type="button" id="ordBtn">주문</button>
+    <button class="pic" type="button" id="picBtn" aria-label="사진 보내기" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="12" cy="12.5" r="3.5"/><path d="M8 5l1.5-2h5L16 5"/></svg></button><input type="file" id="picIn" accept="image/*" hidden>
     <textarea id="txt" rows="1" maxlength="2000" placeholder="메시지 보내기" aria-label="메시지"></textarea>
     <button class="send" type="button" id="send" aria-label="보내기"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg></button>
   </div>
@@ -123,10 +125,13 @@ details.rule summary{ font-weight:800; cursor:pointer; }
       '<span class="hint">' + esc(s.category) + ' · 단골 ' + R.members + '명' + (R.medals ? ' · 훈장 단골 ' + R.medals + '명' : '') + '</span></div>' +
       '<div class="l2">' + esc(s.area) + (s.hours ? ' · ' + esc(s.hours) : '') + '</div>' + (s.intro ? '<div class="intro">' + esc(s.intro) + '</div>' : '') +
       '<div class="acts">' + (s.phone ? '<a class="btn og" href="tel:' + esc(s.phone) + '">' + ICO.tel + '가게 전화 ' + esc(s.phone) + '</a>' : '') +
-      (s.owner ? '<button class="btn og" type="button" id="anonCall">' + ICO.tel + '사장님께 익명 통화</button>' : '') +
+      (s.owner && !isOwner() && (R.plan === 'plus' || R.plan === 'premium') ? '<button class="btn og" type="button" id="anonCall">' + ICO.tel + '사장님께 번호 없이 통화</button>' : '') +
       '<button class="btn g" type="button" id="shareBtn">방 알리기</button></div>' +
       '<button type="button" id="pinBtn" style="align-self:flex-start;background:none;border:0;padding:2px 0;color:var(--acc);font:inherit;font-size:13px;font-weight:800;cursor:pointer">📌 이 가게를 바탕화면에 바로가기로</button>';
-    var ac = D.$('anonCall'); if (ac) ac.onclick = function(){ D.toast('번호를 숨긴 통화는 단골방 앱에서 할 수 있어요(앱 준비 중).'); };
+    var ac = D.$('anonCall'); if (ac) ac.onclick = async function(){
+      if (!member()) return D.toast('방에 들어간 뒤 걸 수 있어요.');
+      try { var om = await D.rpc('dgb_owner_mid', { p_room: RID }); if (!om) return D.toast('사장님이 지금 방에 없어요.'); callPick(om, s.name + ' 사장님'); } catch (e) { D.toast(D.errText(e)); }
+    };
     D.$('shareBtn').onclick = shareRoom;
     D.$('pinBtn').onclick = function(){ HomeIcon.open({ lang: 'ko' }); };
     drawDeals(); drawState(); drawJoin();
@@ -151,7 +156,7 @@ details.rule summary{ font-weight:800; cursor:pointer; }
   }
   function drawJoin(){
     var box = D.$('joinbox');
-    if (member()) { box.hidden = true; D.$('bar').hidden = !canTalk(); startPoll(); return; }
+    if (member()) { box.hidden = true; D.$('bar').hidden = !canTalk(); D.$('picBtn').hidden = !canPhoto(); startPoll(); return; }
     D.$('bar').hidden = true;
     var pend = R.me && R.me.state === 'pending';
     box.hidden = false;
@@ -226,14 +231,14 @@ details.rule summary{ font-weight:800; cursor:pointer; }
           (ord && (o.masked || !m.mine) ? '<div class="tm" style="color:var(--ownText);font-weight:700">' + esc(ST[o.status] && o.status !== 'sent' ? '사장님: ' + ST[o.status] : ST.sent) + '</div>' : '') +
           (ord && isOwner() && !o.masked ? '<button class="pill" type="button" data-reply="' + o.id + '" style="border-color:var(--own);color:var(--ownText)">주문에 응답하기</button>' : '');
       } else {
-        inner = '<div class="bub" data-m="' + m.id + '">' + (m.reply && !m.hidden ? '<div class="quote"><b>' + esc(m.reply.nick || '') + '</b> ' + esc(m.reply.body || '') + '</div>' : '') + (m.hidden ? '<i style="color:var(--mute)">가려진 글이에요</i>' : esc(m.body || '')) + '</div>' +
+        inner = '<div class="bub" data-m="' + m.id + '">' + (m.reply && !m.hidden ? '<div class="quote"><b>' + esc(m.reply.nick || '') + '</b> ' + esc(m.reply.body || '') + '</div>' : '') + (m.hidden ? '<i style="color:var(--mute)">가려진 글이에요</i>' : (m.file ? '<img class="mpic" alt="사진" loading="lazy" data-pic="' + esc(m.file) + '" src="' + esc(m.file) + '">' : '') + esc(m.body || '')) + '</div>' +
           (m.warn && !m.hidden ? '<div class="warnl">' + ICO.warn + '금전 요구는 사기일 수 있습니다</div>' : '') + '<div class="tm">' + D.hm(m.at) + '</div>';
       }
       return '<div class="m' + (m.mine ? ' me' : '') + '">' + av + '<div class="col">' + (m.mine ? '' : who(m)) + inner + '</div></div>';
     }).join('') || '<div class="sys">첫 이야기를 남겨 보세요</div>';
     D.$('chat').querySelectorAll('[data-reply]').forEach(function(b){ b.onclick = function(){ replySheet(+b.getAttribute('data-reply')); }; });
     D.$('chat').querySelectorAll('[data-deal]').forEach(function(b){ b.onclick = function(){ if ((R.deals || []).length) dealSheet(0); }; });
-    D.$('chat').querySelectorAll('[data-m]').forEach(function(b){ b.onclick = function(){ msgSheet(+b.getAttribute('data-m')); }; });
+    D.$('chat').querySelectorAll('[data-m]').forEach(function(b){ b.onclick = function(e){ var pic = e.target.closest && e.target.closest('[data-pic]'); if (pic) return picView(pic.getAttribute('data-pic')); msgSheet(+b.getAttribute('data-m')); }; });
     D.$('chat').querySelectorAll('[data-mid]').forEach(function(b){ var mid = +b.getAttribute('data-mid'); if (!mid) return; b.onclick = function(){ memberSheet(mid); }; b.onkeydown = function(e){ if (e.key === 'Enter') memberSheet(mid); }; });
   }
   async function send(){
@@ -251,6 +256,8 @@ details.rule summary{ font-weight:800; cursor:pointer; }
   function fit(){ var t = D.$('txt'); t.style.height = 'auto'; t.style.height = Math.min(120, t.scrollHeight) + 'px'; }
   D.$('txt').addEventListener('input', fit);
   D.$('send').onclick = send;
+  D.$('picBtn').onclick = function(){ D.$('picIn').value = ''; D.$('picIn').click(); };
+  D.$('picIn').onchange = function(){ sendPhoto(this.files && this.files[0]); };
   D.$('ordBtn').onclick = function(){ orderSheet(null); };
   /* 글 눌렀을 때: 신고 · 가리기 · 복사 */
   function msgSheet(id){
@@ -354,6 +361,7 @@ details.rule summary{ font-weight:800; cursor:pointer; }
       (c.is_me ? '<p class="hint">나예요. 닉네임 · 알림은 메뉴 → 내 설정에서 바꿀 수 있어요.</p>' :
       '<div class="card" style="padding:0 12px">' +
         '<button class="opt" type="button" data-a="call"' + (c.call_ok && !c.blocked ? '' : ' disabled style="opacity:.5"') + '>통화하기 <span class="hint">' + (c.call_ok ? '번호는 서로 보이지 않아요' : '통화 받기를 꺼 두었어요') + '</span></button>' +
+        (R.plan === 'premium' && c.call_ok && !c.blocked ? '<button class="opt" type="button" data-a="vcall">영상 통화 <span class="hint">번호는 서로 보이지 않아요</span></button>' : '') +
         '<button class="opt" type="button" data-a="dm"' + ((c.dm_ok || th) && !c.blocked ? '' : ' disabled style="opacity:.5"') + '>' + dmLabel + (c.dm_ok || th ? '' : ' <span class="hint">쪽지 받기를 꺼 두었어요</span>') + '</button>' +
         '<button class="opt" type="button" data-a="block">' + (c.blocked ? '차단 풀기' : '차단하기 <span class="hint">글 · 통화 · 쪽지가 모두 막혀요</span>') + '</button>' +
         '<button class="opt" type="button" data-a="report" style="color:var(--red)">신고하기</button>' +
@@ -361,7 +369,7 @@ details.rule summary{ font-weight:800; cursor:pointer; }
     s.el.querySelectorAll('[data-a]').forEach(function(b){ b.onclick = async function(){
       if (b.disabled) return; var a = b.getAttribute('data-a');
       try {
-        if (a === 'call') { var cc = await D.rpc('dgb_call_check', { p_room: RID, p_mid: mid, p_video: false }); s.close(); return D.toast(cc.ok ? '번호를 숨긴 통화는 단골방 앱에서 걸 수 있어요(앱 준비 중).' : D.errText(cc.error)); }
+        if (a === 'call' || a === 'vcall') { var cc = await D.rpc('dgb_call_check', { p_room: RID, p_mid: mid, p_video: a === 'vcall' }); if (!cc.ok) return D.toast(DGBCall.ERRS[cc.error] || D.errText(cc.error)); s.close(); return DGBCall.call({ room: RID, mid: mid, video: a === 'vcall', who: c.nick }); }
         if (a === 'dm') { s.close(); if (th && th.state !== 'declined' && !(th.state === 'pending' && th.starter_me)) { location.href = 'dm.html?t=' + th.id; return; } if (th && th.state === 'pending') return D.toast(D.ERR.dm_pending); if (th) return D.toast(D.ERR.dm_declined); return dmFirst(c); }
         if (a === 'block') { var r = await D.rpc('dgb_block_mid', { p_room: RID, p_mid: mid, p_on: !c.blocked }); s.close(); D.toast(r.ok ? (r.blocked ? '차단했어요. 이분의 글이 보이지 않아요.' : '차단을 풀었어요.') : D.errText(r.error)); loadMsgs(true); return; }
         if (a === 'report') { var why = await pickReason(); if (!why) return; var p = await D.rpc('dgb_report', { p_room: RID, p_target: 'user', p_target_id: RID + ':' + mid, p_reason: why }); s.close(); return D.toast(p.ok ? '신고했어요. 운영팀이 24시간 안에 살펴봐요.' : D.errText(p.error)); }
@@ -447,6 +455,24 @@ details.rule summary{ font-weight:800; cursor:pointer; }
       try { await D.rpc('dgb_me_room', { p_room: RID, p: { leave: true } }); location.href = './'; } catch (e) { D.toast(D.errText(e)); } };
   }
   /* ── 사장님: 특가 올리기 · 방 설정 · 승인 ── */
+  /* 📞 통화 고르기(프리미엄형이면 음성 · 영상) */
+  function callPick(mid, who){
+    if (R.plan !== 'premium') return DGBCall.call({ room: RID, mid: mid, video: false, who: who });
+    var s = D.sheet('<h3>' + esc(who) + '</h3><p class="hint">번호는 서로 보이지 않아요. 방 전체 통화 한도에서 깎여요.</p>' +
+      '<button class="btn" type="button" data-v="0">📞 음성 통화</button><button class="btn g" type="button" data-v="1">🎥 영상 통화</button>');
+    s.el.querySelectorAll('[data-v]').forEach(function(b){ b.onclick = function(){ s.close(); DGBCall.call({ room: RID, mid: mid, video: b.getAttribute('data-v') === '1', who: who }); }; });
+  }
+  /* 📷 사진 보내기(실용형 · 프리미엄형) */
+  function canPhoto(){ return R && R.state === 'live' && (R.plan === 'plus' || R.plan === 'premium') && member(); }
+  async function sendPhoto(file){
+    if (!file) return;
+    try { var ok = await D.rpc('dgb_photo_ok', { p_room: RID, p_kind: 'chat' }); if (!ok.ok) return D.toast(D.errText(ok.error));
+      D.toast('사진을 올리는 중…'); var url = await D.upload(RID, 'chat', file);
+      var r = await D.rpc('dgb_send', { p_room: RID, p_body: '', p_file: url, p_reply_to: null });
+      if (!r.ok) return D.toast(D.errText(r.error)); if (r.id) D.notify(r.id); loadMsgs(false);
+    } catch (e) { D.toast(D.errText(e)); }
+  }
+  function picView(url){ D.sheet('<img alt="" src="' + esc(url) + '" style="width:100%;border-radius:12px;display:block">'); }
   function dealPostSheet(){
     var d0 = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
     var s = D.sheet('<h3>특가상품 올리기</h3><div class="warnbox" style="background:var(--ownBg);color:var(--ownText)">특가는 <b>1개 이상, 최대 5개</b>까지 동시에 올릴 수 있어요. 지금 ' + (R.deals || []).length + '개 · 방의 모든 화면 위쪽에 보여요.</div>' +
@@ -455,14 +481,16 @@ details.rule summary{ font-weight:800; cursor:pointer; }
       '<p class="hint" id="pOff">할인율은 자동으로 계산돼요</p>' +
       '<label>한 줄 설명<input id="pS" maxlength="200" placeholder="예: 떡볶이 1인분과 순대 1인분"></label>' +
       '<div class="row"><label>기간 (까지)<input id="pU" type="date" value="' + d0 + '"></label><label>받는 법<select id="pH"><option>가게 방문</option><option>전화 주문 후 방문</option></select></label></div>' +
-      '<p class="hint">상품 사진은 단골방 앱에서 올릴 수 있어요(준비 중).</p><button class="btn" type="button" id="pGo">단골방에 특가 게시하기</button><p class="hint" style="text-align:center">결제는 가게에서 직접 받습니다 · 앱은 거래를 중개하지 않습니다</p>');
+      '<label>상품 사진 (선택)<input id="pP" type="file" accept="image/*"></label><button class="btn" type="button" id="pGo">단골방에 특가 게시하기</button><p class="hint" style="text-align:center">결제는 가게에서 직접 받습니다 · 앱은 거래를 중개하지 않습니다</p>');
     var E = s.el; function num(id){ return parseInt(E.querySelector(id).value.replace(/\D/g, ''), 10) || 0; }
     function off(){ var l = num('#pL'), d = num('#pD'); E.querySelector('#pOff').textContent = l && d && d < l ? '→ ' + Math.round(100 * (l - d) / l) + '% 할인' : '할인율은 자동으로 계산돼요'; }
     E.querySelector('#pL').oninput = off; E.querySelector('#pD').oninput = off;
     E.querySelector('#pGo').onclick = async function(){
-      try { var r = await D.rpc('dgb_deal_save', { p_room: RID, p: { title: E.querySelector('#pT').value.trim(), price_list: num('#pL'), price_deal: num('#pD'), descr: E.querySelector('#pS').value.trim(), until: E.querySelector('#pU').value, how: E.querySelector('#pH').value } });
-        if (!r.ok) return D.toast(D.errText(r.error)); s.close(); D.toast('특가를 올렸어요. 단골들에게 알림이 가요.'); if (r.msg) D.notify(r.msg); loadRoom(); loadMsgs(false);
-      } catch (e) { D.toast(D.errText(e)); }
+      var go = this; go.disabled = true;
+      try { var f = E.querySelector('#pP').files[0], pics = []; if (f) { D.toast('사진을 올리는 중…'); pics = [await D.upload(RID, 'deal', f)]; }
+        var r = await D.rpc('dgb_deal_save', { p_room: RID, p: { title: E.querySelector('#pT').value.trim(), price_list: num('#pL'), price_deal: num('#pD'), descr: E.querySelector('#pS').value.trim(), until: E.querySelector('#pU').value, how: E.querySelector('#pH').value, photos: pics } });
+        if (!r.ok) { go.disabled = false; return D.toast(D.errText(r.error)); } s.close(); D.toast('특가를 올렸어요. 단골들에게 알림이 가요.'); if (r.msg) D.notify(r.msg); loadRoom(); loadMsgs(false);
+      } catch (e) { go.disabled = false; D.toast(D.errText(e)); }
     };
   }
   function setSheet(){
@@ -473,10 +501,17 @@ details.rule summary{ font-weight:800; cursor:pointer; }
       '<div class="warnbox" style="margin-top:-4px">허용하시면 방 전체 통화 이용 한도가 좀 더 일찍 소진될 수 있어요. 끄시면 사장님 ↔ 손님 통화만 돼요.</div>' +
       '<label>영업시간<input id="mHours" maxlength="100" value="' + esc(sh.hours || '') + '" placeholder="예: 매일 10:30–21:00 · 일요일 쉼"></label>' +
       '<label>한 줄 소개<input id="mIntro" maxlength="300" value="' + esc(sh.intro || '') + '"></label>' +
+      '<div class="sec">가게 사진 (첫 사진이 대표 · 최대 6장)</div><div class="pics" id="mPics"></div><label class="btn g" style="cursor:pointer">사진 더하기<input id="mPicIn" type="file" accept="image/*" hidden></label>' +
       '<button class="btn own" type="button" id="mGo">저장</button>');
+    var pics = (sh.photos || []).slice(0, 6);
+    function drawPics(){ s.el.querySelector('#mPics').innerHTML = pics.map(function(u, i){ return '<span><img alt="" src="' + esc(u) + '"><button type="button" data-x="' + i + '" aria-label="빼기">×</button></span>'; }).join('') || '<span class="hint">아직 사진이 없어요</span>';
+      s.el.querySelectorAll('#mPics [data-x]').forEach(function(b){ b.onclick = function(){ pics.splice(+b.getAttribute('data-x'), 1); drawPics(); }; }); }
+    drawPics();
+    s.el.querySelector('#mPicIn').onchange = async function(){ var f = this.files && this.files[0]; if (!f) return; if (pics.length >= 6) return D.toast('사진은 6장까지예요.');
+      try { D.toast('사진을 올리는 중…'); pics.push(await D.upload(RID, 'shop', f)); drawPics(); } catch (e) { D.toast(D.errText(e)); } };
     s.el.querySelectorAll('#mSeg [data-v]').forEach(function(b){ b.onclick = function(){ mode = b.getAttribute('data-v'); s.el.querySelectorAll('#mSeg [data-v]').forEach(function(x){ x.classList.toggle('on', x === b); }); }; });
     s.el.querySelector('#mGo').onclick = async function(){
-      try { var r = await D.rpc('dgb_room_set', { p_room: RID, p: { mode: mode, guest_calls: s.el.querySelector('#mGuest').checked, phone_show: s.el.querySelector('#mPhone').checked, hours: s.el.querySelector('#mHours').value, intro: s.el.querySelector('#mIntro').value } });
+      try { var r = await D.rpc('dgb_room_set', { p_room: RID, p: { mode: mode, guest_calls: s.el.querySelector('#mGuest').checked, phone_show: s.el.querySelector('#mPhone').checked, hours: s.el.querySelector('#mHours').value, intro: s.el.querySelector('#mIntro').value, photos: pics } });
         if (!r.ok) return D.toast(D.errText(r.error)); s.close(); D.toast('저장했어요.'); loadRoom(); } catch (e) { D.toast(D.errText(e)); }
     };
   }

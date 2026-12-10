@@ -20,6 +20,7 @@
     dm_pending: '상대가 수락하면 이어서 보낼 수 있어요.', dm_answer_first: '먼저 이 쪽지를 수락해 주세요.',
     call_plan: '통화는 실용형 · 프리미엄형 이용권이 있는 방에서 할 수 있어요.', call_used_up: '올해 통화 시간을 다 썼어요. 사장님께 보충을 부탁해 보세요.',
     guest_calls_off: '이 방은 사장님이 손님끼리 통화를 꺼 두었어요. 사장님과는 통화할 수 있어요.', call_off: '이분은 통화 받기를 꺼 두었어요.', no_plan: '이용권이 있을 때 살 수 있어요.', addon_plan: '이 방 요금제에서는 쓸 수 없는 보충권이에요.', ppo_none: '폰플러스원 요금제가 있을 때 쓸 수 있어요.', owner_exists: '이미 사장님이 계신 방이에요.', ppo_limit: '폰플러스원 요금제의 단골방 개수를 다 썼어요.',
+    photo_plan: '사진 보내기는 실용형 · 프리미엄형 방에서 쓸 수 있어요.', photo_full: '이 방의 사진 보관 공간이 다 찼어요. ☰ → 이용권에서 보충할 수 있어요.', photo_denied: '사진을 올릴 수 없어요(권한 · 공간을 확인해 주세요).', photo_bad: '사진 파일을 읽지 못했어요.', photo_fail: '사진을 올리지 못했어요. 다시 해 주세요.',
     banned: '운영 규칙 위반으로 잠시 이용이 멈춰 있어요. 문의: weapps.kr@gmail.com', room_blocked: '운영팀이 멈춘 방이라 지금은 쓸 수 없어요.', blocked: '운영팀이 멈춘 방이라 지금은 읽기만 돼요.'
   };
   function $(id){ return document.getElementById(id); }
@@ -120,6 +121,7 @@
       await P.createChannel({ id: 'dangolbang_msg', name: '단골방 소식 · 특가', importance: 4, sound: 'default' });
       await P.createChannel({ id: 'dangolbang_order', name: '주문 · 주문 응답', importance: 5, sound: 'default' });
       await P.createChannel({ id: 'dangolbang_dm', name: '쪽지', importance: 4, sound: 'default' });
+      await P.createChannel({ id: 'dangolbang_call', name: '전화', importance: 5, sound: 'default' });
     } } catch (e) {}
     var perm = await P.checkPermissions();
     if (perm.receive !== 'granted') { perm = await P.requestPermissions(); if (perm.receive !== 'granted') return; }
@@ -146,6 +148,28 @@
     };
     ready().then(function(){ ACStore.buy(sku, { usageKind: asOwner ? 'dangolbang_owner' : 'dangolbang', usageTargetId: room || null }); });
   }
+  /* 📷 사진 올리기: 긴 변 1600px · JPEG 로 줄여서 Storage 'dangolbang/<방>/<chat|shop|deal>/<임의>.jpg' 에. 주소를 돌려줌 */
+  function shrink(file){
+    return new Promise(function(ok, no){
+      var img = new Image(), u = URL.createObjectURL(file);
+      img.onload = function(){ var M = 1600, w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, M / Math.max(w, h));
+        var c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+        c.toBlob(function(b){ b ? ok(b) : no(new Error('photo_bad')); }, 'image/jpeg', 0.82); };
+      img.onerror = function(){ URL.revokeObjectURL(u); no(new Error('photo_bad')); };
+      img.src = u;
+    });
+  }
+  async function upload(room, kind, file){
+    if (!file || !/^image\//.test(file.type || 'image/')) throw new Error('photo_bad');
+    await ready();
+    var blob = await shrink(file);
+    var id = (window.crypto && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2)).replace(/[^A-Za-z0-9_-]/g, '');
+    var path = room + '/' + kind + '/' + id + '.jpg';
+    var r = await sb.storage.from('dangolbang').upload(path, blob, { contentType: 'image/jpeg', upsert: false });
+    if (r.error) throw new Error(/row-level|policy|403|Unauthorized/i.test(r.error.message || '') ? 'photo_denied' : (r.error.message || 'photo_fail'));
+    return URL0 + '/storage/v1/object/public/dangolbang/' + path;
+  }
   window.DGB = { CATS: CATS, BIZ: BIZ, sb: sb, URL: URL0, KEY: KEY0, $: $, esc: esc, toast: toast, errText: errText, ERR: ERR, ready: ready, rpc: rpc, notify: notify,
-    won: won, first: first, photo: photo, hm: hm, ymd: ymd, sheet: sheet, themeBtn: themeBtn, copy: copy, share: share, ensureAge: ensureAge, isApp: isApp, pushSync: pushSync, buy: buy };
+    won: won, first: first, photo: photo, hm: hm, ymd: ymd, sheet: sheet, themeBtn: themeBtn, copy: copy, share: share, ensureAge: ensureAge, isApp: isApp, pushSync: pushSync, buy: buy, upload: upload };
 })();

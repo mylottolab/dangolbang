@@ -20,7 +20,7 @@
     dm_pending: '상대가 수락하면 이어서 보낼 수 있어요.', dm_answer_first: '먼저 이 쪽지를 수락해 주세요.',
     call_plan: '이용권이 켜진 방에서 통화할 수 있어요.', call_used_up: '이 방의 통화 한도를 다 썼어요. ☰ → 이용권에서 누구나 보충할 수 있어요.',
     guest_calls_off: '이 방은 사장님이 손님끼리 통화를 꺼 두었어요. 사장님과는 통화할 수 있어요.', call_off: '이분은 통화 받기를 꺼 두었어요.', no_plan: '이용권이 있을 때 살 수 있어요.', addon_plan: '이용권이 켜진 방에서 보충할 수 있어요.', ppo_none: '폰플러스원 요금제가 있을 때 쓸 수 있어요.', owner_exists: '이미 사장님이 계신 방이에요.', ppo_limit: '폰플러스원 요금제의 단골방 개수를 다 썼어요.',
-    photo_plan: '이용권이 켜진 방에서 사진을 보낼 수 있어요.', photo_full: '이 방의 사진 보관 공간이 다 찼어요. ☰ → 이용권에서 보충할 수 있어요.', photo_denied: '사진을 올릴 수 없어요(권한 · 공간을 확인해 주세요).', photo_bad: '사진 파일을 읽지 못했어요.', photo_fail: '사진을 올리지 못했어요. 다시 해 주세요.',
+    photo_plan: '이용권이 켜진 방에서 사진 · 동영상을 보낼 수 있어요.', photo_full: '이 방의 사진 · 동영상 보관 공간이 다 찼어요. ☰ → 이용권에서 보충할 수 있어요.', photo_denied: '사진을 올릴 수 없어요(권한 · 공간을 확인해 주세요).', photo_bad: '사진 파일을 읽지 못했어요.', video_bad: '이 동영상 형식은 보낼 수 없어요(mp4 · mov · webm).', video_big: '동영상이 너무 커요(30MB까지). 더 짧게 찍어 주세요.', photo_fail: '사진을 올리지 못했어요. 다시 해 주세요.',
     banned: '운영 규칙 위반으로 잠시 이용이 멈춰 있어요. 문의: weapps.kr@gmail.com', room_blocked: '운영팀이 멈춘 방이라 지금은 쓸 수 없어요.', blocked: '운영팀이 멈춘 방이라 지금은 읽기만 돼요.'
   };
   function $(id){ return document.getElementById(id); }
@@ -170,6 +170,26 @@
     if (r.error) throw new Error(/row-level|policy|403|Unauthorized/i.test(r.error.message || '') ? 'photo_denied' : (r.error.message || 'photo_fail'));
     return URL0 + '/storage/v1/object/public/dangolbang/' + path;
   }
+  /* 🎬 짧은 동영상(30초 · 30MB까지): 줄이지 않고 그대로 'dangolbang/<방>/chat/<임의>.<mp4|mov|webm>' */
+  function videoSecs(file){
+    return new Promise(function(ok){
+      var v = document.createElement('video'), u = URL.createObjectURL(file), fin = false; v.preload = 'metadata'; v.muted = true;
+      var done = function(x){ if (fin) return; fin = true; URL.revokeObjectURL(u); ok(x); };
+      v.onloadedmetadata = function(){ done(isFinite(v.duration) ? v.duration : 0); };
+      v.onerror = function(){ done(0); }; setTimeout(function(){ done(0); }, 8000);
+      v.src = u;
+    });
+  }
+  async function uploadVideo(room, file){
+    var ty = (file.type || '').toLowerCase(), ext = ty === 'video/quicktime' ? 'mov' : ty === 'video/webm' ? 'webm' : ty === 'video/mp4' ? 'mp4' : null;
+    if (!ext) throw new Error('video_bad');
+    await ready();
+    var id = (window.crypto && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2)).replace(/[^A-Za-z0-9_-]/g, '');
+    var path = room + '/chat/' + id + '.' + ext;
+    var r = await sb.storage.from('dangolbang').upload(path, file, { contentType: ty, upsert: false });
+    if (r.error) throw new Error(/row-level|policy|403|Unauthorized/i.test(r.error.message || '') ? 'photo_denied' : /size|large|413/i.test(r.error.message || '') ? 'video_big' : (r.error.message || 'photo_fail'));
+    return URL0 + '/storage/v1/object/public/dangolbang/' + path;
+  }
   window.DGB = { CATS: CATS, BIZ: BIZ, sb: sb, URL: URL0, KEY: KEY0, $: $, esc: esc, toast: toast, errText: errText, ERR: ERR, ready: ready, rpc: rpc, notify: notify,
-    won: won, first: first, photo: photo, hm: hm, ymd: ymd, sheet: sheet, themeBtn: themeBtn, copy: copy, share: share, ensureAge: ensureAge, isApp: isApp, pushSync: pushSync, buy: buy, upload: upload };
+    won: won, first: first, photo: photo, hm: hm, ymd: ymd, sheet: sheet, themeBtn: themeBtn, copy: copy, share: share, ensureAge: ensureAge, isApp: isApp, pushSync: pushSync, buy: buy, upload: upload, uploadVideo: uploadVideo, videoSecs: videoSecs };
 })();

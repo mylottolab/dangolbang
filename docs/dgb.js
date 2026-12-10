@@ -95,6 +95,57 @@
   }
   var CATS = ['분식', '한식', '중식', '일식', '치킨 · 피자', '카페', '빵집', '반찬 · 도시락', '정육점', '과일 · 채소', '미용실', '네일 · 피부', '세탁소', '꽃집', '편의점 · 마트', '기타'];
   var BIZ = '위브앱솔루션 · 대표 이미화 · 사업자등록번호 206-08-71754<br>경기도 수원시 권선구 수성로47 10동 501호 · 010-9237-9042 · weapps.kr@gmail.com';
+  /* 📱 2026-12-10 단골방 앱(안드로이드 · 아이폰) — 앱 안에서만: 알림 주소 맡기기 · 알림 누르면 그 방으로 · 앱 결제.
+     앱 표시: 아이폰은 앱이 window.ALIAS_APP='dangolbang' 을 넣고, 안드로이드는 앱 이름표(DGBApp)를 붙입니다. 폰플러스원 안(PPO_GARIM)은 앱이 아님. */
+  if (!window.sb) window.sb = sb;   // aliascall_store.js 가 이 로그인으로 영수증을 보냄
+  function isApp(){
+    try { if (window.PPO_GARIM) return false;
+      return window.ALIAS_APP === 'dangolbang' || /DGBApp/.test(navigator.userAgent) || !!(window.AliasNative && AliasNative.appKind && AliasNative.appKind() === 'dangolbang'); } catch (e) { return false; }
+  }
+  function PN(){ try { return isApp() && window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform() && Capacitor.Plugins && Capacitor.Plugins.PushNotifications; } catch (e) { return null; } }
+  function pushToken(P){
+    return new Promise(function(res, rej){
+      var done = false, t = setTimeout(function(){ if (!done) { done = true; rej(new Error('timeout')); } }, 15000);
+      P.addListener('registration', function(x){ if (!done) { done = true; clearTimeout(t); res(x.value); } });
+      P.addListener('registrationError', function(e){ if (!done) { done = true; clearTimeout(t); rej(new Error(JSON.stringify(e))); } });
+      P.register();
+    });
+  }
+  async function pushSync(force){
+    var P = PN(); if (!P) return;
+    var last = 0; try { last = +localStorage.getItem('dgb_push_at') || 0; } catch (e) {}
+    if (!force && Date.now() - last < 86400e3) return;
+    await ready();
+    try { if (Capacitor.getPlatform && Capacitor.getPlatform() === 'android' && P.createChannel) {   // 안드로이드 알림 종류(설정에서 따로 끌 수 있게)
+      await P.createChannel({ id: 'dangolbang_msg', name: '단골방 소식 · 특가', importance: 4, sound: 'default' });
+      await P.createChannel({ id: 'dangolbang_order', name: '주문 · 주문 응답', importance: 5, sound: 'default' });
+      await P.createChannel({ id: 'dangolbang_dm', name: '쪽지', importance: 4, sound: 'default' });
+    } } catch (e) {}
+    var perm = await P.checkPermissions();
+    if (perm.receive !== 'granted') { perm = await P.requestPermissions(); if (perm.receive !== 'granted') return; }
+    var tk = await pushToken(P);
+    var r = await sb.rpc('dgb_push_set', { p_token: tk, p_platform: (Capacitor.getPlatform && Capacitor.getPlatform()) || '' });
+    if (r.data && r.data.ok) { try { localStorage.setItem('dgb_push_at', String(Date.now())); } catch (e) {} }
+  }
+  (function(){ var P = PN(); if (!P || window.__dgbTap) return; window.__dgbTap = true;
+    P.addListener('pushNotificationActionPerformed', function(a){ var d = (a && a.notification && a.notification.data) || {};
+      if (d.url && /^(room\.html\?r=[0-9a-f-]{36}|dm\.html)$/.test(d.url)) location.href = d.url; });
+    setTimeout(function(){ pushSync().catch(function(){}); }, 1500); })();
+  /* 앱 결제: sku = dangolbang_…(애플은 앱이 끝에 _nr 를 붙여 찾음). 사장님이 사면 사장님 이용권(dangolbang_owner) */
+  function buy(sku, room, asOwner, after){
+    if (window.PPO_GARIM) return toast('폰플러스원 안에서는 살 수 없어요.');
+    if (window.ACStore && ACStore.oldApp && ACStore.oldApp()) return toast('앱을 최신으로 업데이트한 뒤 다시 눌러 주세요.');
+    if (!(window.ACStore && ACStore.inApp())) return toast('이용권 · 보충권은 단골방 앱에서 살 수 있어요.');
+    ACStore.onDone = function(r){
+      if (r && r.ok) { toast(r.already ? '이미 적용된 결제예요.' : '결제가 끝났어요. 고맙습니다!'); if (after) after(r); return; }
+      if (!r || r.canceled) return toast('결제를 취소했어요.');
+      if (r.pending) return toast('결제가 아직 끝나지 않았어요. 끝나면 자동으로 적용돼요.');
+      if (r.error === 'login') return toast('로그인이 풀렸어요. 앱을 다시 열어 주세요.');
+      var why = String(r.error || ''); if (/[{}]|permission|HTTP|androidpublisher|token|apple/i.test(why)) why = '결제 확인이 늦어지고 있어요. 다시 결제하지 마시고 잠시 뒤 앱을 다시 열어 주세요.';
+      toast('결제를 마치지 못했어요. ' + (ERR[why] || why));
+    };
+    ready().then(function(){ ACStore.buy(sku, { usageKind: asOwner ? 'dangolbang_owner' : 'dangolbang', usageTargetId: room || null }); });
+  }
   window.DGB = { CATS: CATS, BIZ: BIZ, sb: sb, URL: URL0, KEY: KEY0, $: $, esc: esc, toast: toast, errText: errText, ERR: ERR, ready: ready, rpc: rpc, notify: notify,
-    won: won, first: first, photo: photo, hm: hm, ymd: ymd, sheet: sheet, themeBtn: themeBtn, copy: copy, share: share, ensureAge: ensureAge };
+    won: won, first: first, photo: photo, hm: hm, ymd: ymd, sheet: sheet, themeBtn: themeBtn, copy: copy, share: share, ensureAge: ensureAge, isApp: isApp, pushSync: pushSync, buy: buy };
 })();

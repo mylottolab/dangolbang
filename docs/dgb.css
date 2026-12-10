@@ -78,3 +78,6 @@ input:focus, textarea:focus, select:focus{ outline:2px solid var(--acc); outline
 .specnote{font-size:12px;color:var(--sub);margin:4px 0 8px;line-height:1.5}
 .bub video.mpic{cursor:default;background:#000}
 .inapp #pinBtn,.inapp [data-a="pin"]{display:none!important}
+.getapp{display:flex;flex-direction:column;align-items:center;gap:8px;margin:18px 0 4px;text-align:center}.getapp span{font-size:13px;color:var(--sub)}
+.getapp .store{display:inline-flex;align-items:center;gap:8px;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 16px;font-weight:800;text-decoration:none}
+.inapp .getapp{display:none!important}

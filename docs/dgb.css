@@ -2,14 +2,14 @@
 :root{ --bg:#FBF7F1; --card:#FFFFFF; --ink:#1F1A16; --sub:#5C5249; --mute:#6B6057; --line:#E5DCCF; --tint:#F4EEE6; --photo:#F1E4D3;
   --acc:#C2410C; --accInk:#FFFFFF; --accBg:#FFF1E6; --accLine:#F5C9A8;
   --own:#0F766E; --ownInk:#FFFFFF; --ownBg:#E3F2EF; --ownText:#0B4F49;
-  --warnBg:#FDF3D8; --warn:#5A4300; --medalBg:#FBE7B5; --medal:#7A5200; --red:#B42318; --dark:#1F1A16; --darkInk:#FFFFFF;
+  --warnBg:#FDF3D8; --warn:#5A4300; --medalBg:#FBE7B5; --medal:#7A5200; --red:#B42318; --dark:#1F1A16; --darkInk:#FFFFFF; --alarmBg:#FDE8E6; --alarm:#9F1C12;
   color-scheme:light; }
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --bg:#17130F; --card:#221C17; --ink:#F3ECE3; --sub:#C9BBAC; --mute:#B3A595; --line:#3A3028; --tint:#2B241E; --photo:#3A2E24;
   --acc:#F08A55; --accInk:#1F0E04; --accBg:#3A2216; --accLine:#6B3A20; --own:#4FC1B2; --ownInk:#062421; --ownBg:#12322E; --ownText:#9FE3D8;
-  --warnBg:#3A2E14; --warn:#F2D58A; --medalBg:#3E3010; --medal:#F2CF7A; --red:#FF8A80; --dark:#F3ECE3; --darkInk:#17130F; color-scheme:dark; } }
+  --warnBg:#3A2E14; --warn:#F2D58A; --medalBg:#3E3010; --medal:#F2CF7A; --red:#FF8A80; --dark:#F3ECE3; --darkInk:#17130F; --alarmBg:#3F1714; --alarm:#FFB4AB; color-scheme:dark; } }
 :root[data-theme="dark"]{ --bg:#17130F; --card:#221C17; --ink:#F3ECE3; --sub:#C9BBAC; --mute:#B3A595; --line:#3A3028; --tint:#2B241E; --photo:#3A2E24;
   --acc:#F08A55; --accInk:#1F0E04; --accBg:#3A2216; --accLine:#6B3A20; --own:#4FC1B2; --ownInk:#062421; --ownBg:#12322E; --ownText:#9FE3D8;
-  --warnBg:#3A2E14; --warn:#F2D58A; --medalBg:#3E3010; --medal:#F2CF7A; --red:#FF8A80; --dark:#F3ECE3; --darkInk:#17130F; color-scheme:dark; }
+  --warnBg:#3A2E14; --warn:#F2D58A; --medalBg:#3E3010; --medal:#F2CF7A; --red:#FF8A80; --dark:#F3ECE3; --darkInk:#17130F; --alarmBg:#3F1714; --alarm:#FFB4AB; color-scheme:dark; }
 *{ box-sizing:border-box; } [hidden]{ display:none !important; }
 html,body{ margin:0; background:var(--bg); color:var(--ink); }
 body{ font-family:'Noto Sans KR',system-ui,-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif; font-size:16px; line-height:1.55; word-break:keep-all; -webkit-tap-highlight-color:transparent; }
@@ -89,3 +89,30 @@ input:focus, textarea:focus, select:focus{ outline:2px solid var(--acc); outline
 .stp > div{ display:flex; flex-direction:column; gap:2px; min-width:0; flex:1; }
 .stp.done{ background:var(--ownBg); border-color:transparent; } .stp.done > i{ background:var(--own); color:var(--ownInk); }
 .stp.done b{ color:var(--ownText); }
+/* 📊 이용권 상태 · 경광등 (2026-12-11) */
+.pstat{ display:flex; flex-direction:column; gap:8px; padding:14px; border-radius:16px; background:var(--tint); border:1px solid var(--line); }
+.pstat.live{ background:var(--ownBg); border-color:transparent; }
+.phead{ display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.phead .tag{ font-size:13px; padding:4px 9px; }
+.pstat .dd{ font-size:28px; font-weight:900; letter-spacing:-.5px; font-variant-numeric:tabular-nums; }
+.pstat.live .dd{ color:var(--ownText); }
+.qbar{ height:8px; border-radius:4px; background:rgba(127,127,127,.18); overflow:hidden; }
+.qbar.big{ height:10px; }
+.qbar i{ display:block; height:100%; border-radius:inherit; background:var(--own); }
+.qlist{ display:flex; flex-direction:column; gap:10px; padding:10px 12px; border-radius:12px; background:var(--card); }
+.qrow{ display:flex; flex-direction:column; gap:4px; }
+.qt{ display:flex; justify-content:space-between; gap:8px; font-size:14px; } .qt b{ font-variant-numeric:tabular-nums; }
+.qrow.low .qbar i{ background:var(--red); } .qrow.low .qv{ color:var(--red); }
+.alarm{ display:flex; gap:12px; align-items:center; padding:12px; border-radius:14px; background:var(--warnBg); color:var(--warn); }
+.alarm.red{ background:var(--alarmBg); color:var(--alarm); }
+.alarm > div{ display:flex; flex-direction:column; gap:2px; min-width:0; } .alarm b{ font-size:15px; } .alarm span:not(.beacon){ font-size:13px; line-height:1.5; }
+.beacon{ position:relative; flex:none; width:38px; height:38px; }
+.beacon::before{ content:""; position:absolute; left:6px; right:6px; bottom:0; height:6px; border-radius:2px; background:#4A3F36; }
+.beacon i{ position:absolute; left:9px; right:9px; bottom:5px; top:6px; border-radius:12px 12px 3px 3px; background:radial-gradient(circle at 40% 35%, #FFD6CF 0 18%, #F04438 45%, #B42318 100%); box-shadow:0 0 10px 3px rgba(240,68,56,.65); animation:beaconGlow 1s ease-in-out infinite; }
+.beacon::after{ content:""; position:absolute; inset:-6px; border-radius:50%; background:conic-gradient(from 0deg, rgba(240,68,56,.55), transparent 22%, transparent 50%, rgba(240,68,56,.55) 50%, transparent 72%); -webkit-mask:radial-gradient(circle, transparent 30%, #000 31%); mask:radial-gradient(circle, transparent 30%, #000 31%); animation:beaconSpin 1.2s linear infinite; }
+.alarm:not(.red) .beacon i{ background:radial-gradient(circle at 40% 35%, #FFF3C4 0 18%, #F5A524 45%, #B76E00 100%); box-shadow:0 0 10px 3px rgba(245,165,36,.6); }
+.alarm:not(.red) .beacon::after{ background:conic-gradient(from 0deg, rgba(245,165,36,.55), transparent 22%, transparent 50%, rgba(245,165,36,.55) 50%, transparent 72%); }
+.beacon.sm{ width:24px; height:24px; } .beacon.sm i{ left:5px; right:5px; top:3px; bottom:4px; } .beacon.sm::before{ left:3px; right:3px; height:4px; } .beacon.sm::after{ inset:-4px; }
+@keyframes beaconSpin{ to{ transform:rotate(360deg); } }
+@keyframes beaconGlow{ 50%{ filter:brightness(1.35); box-shadow:0 0 16px 6px rgba(240,68,56,.8); } }
+@media (prefers-reduced-motion: reduce){ .beacon i, .beacon::after{ animation:none; } }

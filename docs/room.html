@@ -8,12 +8,12 @@
 <meta name="theme-color" content="#C2410C">
 <link rel="icon" href="icon.svg">
 <!-- 🏠 단골방 안: 가게 프로필 · 특가 띠(1~5, 가운데) · 대화 · 주문(공개/비공개 — 비공개는 남에게 ???) · 주문 응답 · 사장님 메뉴. 2026-12-10 -->
-<link rel="stylesheet" href="dgb.css?v=20261211j">
+<link rel="stylesheet" href="dgb.css?v=20261211k">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="dgb.js?v=20261211j"></script>
-<script src="aliascall_store.js?v=20261211j"></script>
-<script src="dgb_call.js?v=20261211j"></script>
-<script src="dgb_phone.js?v=20261211j"></script>
+<script src="dgb.js?v=20261211k"></script>
+<script src="aliascall_store.js?v=20261211k"></script>
+<script src="dgb_call.js?v=20261211k"></script>
+<script src="dgb_phone.js?v=20261211k"></script>
 <script src="homeicon.js?v=20261210a"></script>
 <style>
 body{ display:flex; flex-direction:column; min-height:100vh; min-height:100dvh; }
@@ -472,13 +472,11 @@ details.rule summary{ font-weight:800; cursor:pointer; }
       (PPO ? '' : '<p class="specnote">💾 보관 = 방에서 주고받는 사진 · 동영상을 담아 두는 공간 (1GB ≈ 사진 3,000장 · 30초 동영상 100개)</p><p class="hint">통화 한도는 방 전체가 함께 써요. 자동으로 연장되지 않아요. 이용권 · 보충권은 사장님도 단골도 살 수 있고, 단골이 결제하면 훈장이 붙어요. 중간에 올리면 남은 기간의 값만큼 날짜를 더해 드려요.</p>') +
       (!PPO && member() && live ? '<div class="sec" style="font-size:14px;color:var(--ink)">보충권 · 모자랄 때 더하기</div><div class="card"><span class="hint">모자랄 때 방 전체 한도를 늘려요. 이용권 기간 동안 써요. 단골이 보충하면 이름 옆에 훈장이 붙어요.</span><p class="specnote">💾 보관 = 방에서 주고받는 사진 · 동영상을 담아 두는 공간 (1GB ≈ 사진 3,000장 · 30초 동영상 100개)</p><div class="row"><button class="btn g" type="button" data-buy="dangolbang_voice_300" style="font-size:12.5px;flex-direction:column;gap:2px;padding:8px 4px;min-height:84px"><span>📞 음성 통화</span><b style="font-size:16px">+300분</b><span>3,300원</span></button>' +
         '<button class="btn g" type="button" data-buy="dangolbang_video_100" style="font-size:12.5px;flex-direction:column;gap:2px;padding:8px 4px;min-height:84px"><span>🎥 영상 통화</span><b style="font-size:16px">+100분</b><span>3,300원</span></button>' + '<button class="btn g" type="button" data-buy="dangolbang_store_1g" style="font-size:12.5px;flex-direction:column;gap:2px;padding:8px 4px;min-height:84px"><span>💾 보관</span><b style="font-size:16px">+1GB</b><span>1,100원</span></button></div>' +
-        (PB && !PB.installed ? '<button class="btn g" type="button" id="pPhone" style="justify-content:space-between;padding:0 14px"><span>☎ 공중전화기 설치 · 구내번호로 걸기</span><b>5,500원</b></button>' : '') +
         (!isOwner() ? '<div class="warnbox">사장님이 「손님끼리 통화」를 꺼 두시면, 보충한 통화 분은 사장님과의 통화에만 쓰여요.' + (R.guest_calls === false ? ' <b>지금은 꺼져 있어요.</b>' : '') + '</div>' : '') + '</div>' : '') +
       (R.shop.owner || asOwn ? '' : '<div class="card"><b>사장님께 이 방을 알려 주세요</b><span class="hint">사장님이 들어오시면 특가와 주문을 쓸 수 있어요.</span><button class="btn g" type="button" id="pShare">방 알리기 (카카오톡 · 문자 · 복사)</button></div>'));
     s.el.querySelectorAll('#pWho [data-o]').forEach(function(b){ b.onclick = function(){ asOwn = b.getAttribute('data-o') === '1'; s.el.querySelectorAll('#pWho [data-o]').forEach(function(x){ x.classList.toggle('on', x === b); }); }; });
     s.el.querySelectorAll('[data-buy]').forEach(function(b){ b.onclick = function(){ if (web) return D.toast('결제는 단골방 앱에서 해요. 위 안내대로 앱에서 이어서 해 주세요.'); s.close(); D.buy(b.getAttribute('data-buy'), RID, asOwn, function(){ loadRoom(); }); }; });
     var b = s.el.querySelector('#pShare'); if (b) b.onclick = shareRoom;
-    var pp = s.el.querySelector('#pPhone'); if (pp) pp.onclick = function(){ s.close(); installSheet(); };
     var su = s.el.querySelector('#stUse');   /* 보관: 지금 쓴 양은 서버에 물어봄 */
     if (su) D.rpc('dgb_photo_ok', { p_room: RID, p_kind: 'chat' }).then(function(x){
       var lim = (R.store_gb || 0) * 1024, used = x && x.ok ? Number(x.used_mb || 0) : (x && x.error === 'photo_full' ? lim : null);
@@ -535,32 +533,27 @@ details.rule summary{ font-weight:800; cursor:pointer; }
       '</div><p class="hint">무료 기간이 끝나도 방은 지워지지 않아요. 그 전에 누구든 이용권을 사면 1년 동안 열려요.</p><a class="btn g" href="guide.html#guest" style="min-height:44px">📖 그림으로 보는 사용법</a>');
     s.el.querySelector('#stShare').onclick = shareRoom;
   }
-  /* ☎ 공중전화기 · 구내번호 (2026-12-11): 사장님 100, 단골 101~. 한 번 설치하면 이 방에 끝까지 */
+  /* ☎ 구내 공중전화 (2026-12-11): 사장님 100, 단골 101~. 이용권이 있는 방이면 누구나 무료 (통화는 방 통화 시간에서) */
   var PB = null;
   async function loadBook(){ try { var b = await D.rpc('dgb_phonebook', { p_room: RID }); if (b && b.ok) PB = b; } catch (e) {} return PB; }
   function extOf(mid){ if (!PB) return null; var x = (PB.list || []).filter(function(b){ return b.mid === mid; })[0]; return x ? x.ext : null; }
   async function phoneOpen(){
     if (!member()) return D.toast('방에 들어간 뒤 쓸 수 있어요.');
     await loadBook(); if (!PB) return D.toast('잠시 뒤에 다시 눌러 주세요.');
-    if (!PB.installed) return installSheet();
+    if (R.state !== 'live') return installSheet();
     DGBPhone.show({ book: PB.list, me: PB.me, room: R.shop.name, onDial: async function(who){
       try { var cc = await D.rpc('dgb_call_check', { p_room: RID, p_mid: who.mid, p_video: false }); if (!cc.ok) return D.toast(DGBCall.ERRS[cc.error] || D.errText(cc.error));
         DGBCall.call({ room: RID, mid: who.mid, video: false, who: '☎ ' + who.ext + ' ' + who.nick }); } catch (e) { D.toast(D.errText(e)); }
     } });
   }
-  function installSheet(){
-    var live = R.state === 'live', PPO = !!window.PPO_GARIM, web = !PPO && !(window.ACStore && ACStore.inApp());
-    var s = D.sheet('<h3>☎ 공중전화기 설치</h3><div class="ppbuy"><span class="mini" aria-hidden="true"></span><div style="display:flex;flex-direction:column;gap:4px"><b style="font-size:22px">5,500원</b><span class="hint" style="font-size:14px;color:var(--ink)">한 번 설치하면 이 방에 <b>끝까지</b> 있어요.</span></div></div>' +
+  function installSheet(){   /* 이용권이 없는 방: 공중전화가 무엇인지 · 이용권이 있어야 걸린다는 안내 */
+    var s = D.sheet('<h3>☎ 구내 공중전화</h3><div class="ppbuy"><span class="mini" aria-hidden="true"></span><div style="display:flex;flex-direction:column;gap:4px"><b style="font-size:20px">이용권이 있으면 무료</b><span class="hint" style="font-size:14px;color:var(--ink)">설치비 없이 방마다 공중전화가 있어요.</span></div></div>' +
       '<div class="steps"><div class="stp"><i>1</i><div><b>모두에게 구내번호</b><span class="hint">사장님은 100번, 단골은 들어온 순서대로 101 · 102 …</span></div></div>' +
       '<div class="stp"><i>2</i><div><b>방 위의 작은 전화기를 톡</b><span class="hint">주황색 공중전화가 나오면 세 자리를 누르고 「걸기」</span></div></div>' +
       '<div class="stp"><i>3</i><div><b>번호는 서로 보이지 않아요</b><span class="hint">통화는 이 방 이용권의 통화 시간에서 써요. 받기를 꺼 둔 분께는 걸리지 않아요.</span></div></div></div>' +
-      (PB && PB.me ? '<p class="hint">내 구내번호는 <b style="color:var(--acc);font-size:16px">' + PB.me + '</b>번이에요. 설치하면 바로 쓸 수 있어요.</p>' : '') +
-      (PPO ? '<div class="warnbox">공중전화기 설치는 단골방 앱에서 할 수 있어요.</div>' :
-       !live ? '<div class="warnbox">이용권이 있는 방에서 설치할 수 있어요. 통화는 이용권의 통화 시간으로 걸리거든요.</div><button class="btn g" type="button" id="ppPass">이용권 보기</button>' :
-       web ? '<div class="warnbox"><b>결제는 단골방 앱에서 해요.</b> 앱에서 이 방에 들어가 ☎ 를 누르세요.</div>' :
-       '<button class="btn own" type="button" id="ppBuy">공중전화기 설치하기 · 5,500원</button><p class="hint">사장님이든 단골이든 누가 설치해도 방 전체가 함께 써요. 단골이 설치하면 이름 옆에 🏅 훈장.</p>'));
-    var b = s.el.querySelector('#ppBuy'); if (b) b.onclick = function(){ s.close(); D.buy('dangolbang_payphone', RID, isOwner(), async function(){ await loadRoom(); await loadBook(); if (PB && PB.installed) { D.toast('☎ 공중전화기를 설치했어요!'); phoneOpen(); } }); };
-    b = s.el.querySelector('#ppPass'); if (b) b.onclick = function(){ s.close(); passSheet(); };
+      (PB && PB.me ? '<p class="hint">내 구내번호는 <b style="color:var(--acc);font-size:16px">' + PB.me + '</b>번이에요.</p>' : '') +
+      '<div class="warnbox">지금은 이용권이 없는 방이라 걸 수 없어요. 이용권이 생기면 바로 쓸 수 있어요.</div>' + (window.PPO_GARIM ? '' : '<button class="btn g" type="button" id="ppPass">이용권 보기</button>'));
+    var b = s.el.querySelector('#ppPass'); if (b) b.onclick = function(){ s.close(); passSheet(); };
   }
   function shareRoom(){ D.share(R.shop.name + ' 단골방', '🏠 ' + R.shop.name + '(' + R.shop.area + ') 단골방에 놀러 오세요! 사장님 특가 · 바로 주문 · 단골 이야기', 'https://dangolbang.kr/room.html?r=' + RID); }
   /* ── 메뉴: 내 설정 · 사장님 메뉴 ── */

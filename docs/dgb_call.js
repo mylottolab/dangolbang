@@ -33,7 +33,7 @@
     '.dgbc.kvid .kav{display:none}.dgbc.kvid .ktop{background:rgba(0,0,0,.35);border-radius:16px;padding:8px 16px;align-self:flex-start;max-width:calc(100% - min(28vw,150px) - 24px)}.dgbc.kvid .kwho{font-size:19px;margin-top:0;overflow-wrap:anywhere}' +
     '.dgbc .kbar{display:flex;gap:22px;justify-content:center;align-items:center}' +
     '.dgbc .kbar button{width:68px;height:68px;border-radius:50%;border:none;font-size:26px;cursor:pointer;background:rgba(255,255,255,.18);color:#fff}' +
-    '.dgbc .kbar button.koff{background:#fff;color:#0E2423}.dgbc .kbar .kend{background:#E5484D;width:76px;height:76px;font-size:30px}.dgbc .kbar .kok{background:#2FB36B;width:76px;height:76px;font-size:30px}' +
+    '.dgbc .kbar button.koff{background:#fff;color:#0E2423}.dgbc .kbar button.kon{background:#FFD27A;color:#3A2400}.dgbc .kbar .kend{background:#E5484D;width:76px;height:76px;font-size:30px}.dgbc .kbar .kok{background:#2FB36B;width:76px;height:76px;font-size:30px}' +
     '.dgbc .kbar small{display:block;font-size:12px;margin-top:6px;opacity:.85}.dgbc .klab{display:flex;flex-direction:column;align-items:center}';
   function ui(o){
     if (!document.getElementById('dgbcCss')) { var s = document.createElement('style'); s.id = 'dgbcCss'; s.textContent = CSS; document.head.appendChild(s); }
@@ -110,6 +110,7 @@
     };
     E.end = function(why){
       if (E.ended) return; E.ended = true;
+      if (E.spkUsed) { try { AliasNative.setSpeaker(false); } catch (e) {} }
       E.send({ t: 'bye' });
       /* 어느 쪽이 어떻게 끝나든 서버에 「끝」을 남깁니다(안 그러면 다음 손님이 「통화 중」에 걸림) */
       if (o.call && o.finish && why !== 'declined') { try { o.finish(); } catch (e) {} }
@@ -132,6 +133,15 @@
         { icon: '🔇', label: o.t('소리 끄기', 'Mute'), on: function(b){ var a = E.local && E.local.getAudioTracks()[0]; if (!a) return; a.enabled = !a.enabled; b.classList.toggle('koff', !a.enabled); } },
         { icon: '✕', label: o.t('끊기', 'End'), cls: 'kend', on: hang }
       ];
+      /* 🔈 스피커 ↔ 귀에 대기 (2026-12-11): 앱의 창구(AliasNative.setSpeaker)가 있을 때만 */
+      if (window.AliasNative && typeof AliasNative.setSpeaker === 'function') {
+        var spk = !!o.video;
+        list.splice(1, 0, { icon: '🔈', label: o.t(spk ? '스피커 끄기' : '스피커', 'Speaker'), cls: spk ? 'kon' : '', on: function(b){
+          spk = !spk; try { AliasNative.setSpeaker(spk); } catch (e) {}
+          E.spkUsed = true; b.classList.toggle('kon', spk);
+          var l = b.parentNode && b.parentNode.querySelector('small'); if (l) l.textContent = spk ? o.t('스피커 끄기', 'Speaker off') : o.t('스피커', 'Speaker');
+        } });
+      }
       if (o.video) {
         list.unshift({ icon: '📷', label: o.t('카메라', 'Camera'), on: function(b){ var v = E.local && E.local.getVideoTracks()[0]; if (!v) return; v.enabled = !v.enabled; b.classList.toggle('koff', !v.enabled); } });
         list.push({ icon: '🔄', label: o.t('앞뒤', 'Flip'), on: async function(){
@@ -213,7 +223,7 @@
   /* ── 받기 ── */
   function incoming(rg){
     if (busy) return; busy = true;
-    var o = base({ video: !!rg.video, who: (rg.who || '단골') + (rg.is_owner ? ' (사장님)' : ''), call: rg.call, maxMin: rg.max_min || 30 });
+    var o = base({ video: !!rg.video, who: (rg.ext ? '☎ ' + rg.ext + ' · ' : '') + (rg.who || '단골') + (rg.is_owner ? ' (사장님)' : ''), call: rg.call, maxMin: rg.max_min || 30 });
     o.view = ui({ video: o.video, who: o.who, t: o.t, icon: o.video ? '🎥' : '📞' });
     o.view.state((rg.shop ? rg.shop + ' 단골방 · ' : '') + (o.video ? '영상 통화가 왔어요' : '전화가 왔어요'));
     var E = Engine(o), readyIv = null, answered = null;

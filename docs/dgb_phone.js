@@ -47,9 +47,29 @@
     el.classList.add('lift');
     setTimeout(function(){ var f = opt.onDial; close(); f && f(who); }, 380);
   }
-  function book(){
-    var b = el.querySelector('.pp-book'); b.hidden = !b.hidden;
-    if (!b.hidden) b.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  function book(){ tab('book'); }
+  /* 📖 번호부 · 🕘 최근 통화 */
+  function tab(t){
+    var bk = el.querySelector('.pp-book:not(.pp-log)'), lg = el.querySelector('.pp-log'), open = t === 'book' ? bk : lg, other = t === 'book' ? lg : bk;
+    var show = open.hidden; other.hidden = true; open.hidden = !show;
+    el.querySelectorAll('.pp-tabs button').forEach(function(b){ b.classList.toggle('on', show && b.getAttribute('data-t') === t); });
+    if (show) open.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    if (show && t === 'log' && opt.missed) { opt.missed = 0; var bd = el.querySelector('.pp-tabs .bd'); if (bd) bd.remove(); try { opt.onSeen && opt.onSeen(); } catch (e) {} }
+  }
+  function ago(at){
+    var d = new Date(at), now = new Date(), m = Math.floor((now - d) / 60000);
+    if (m < 1) return '방금'; if (m < 60) return m + '분 전';
+    var hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    if (d.toDateString() === now.toDateString()) return '오늘 ' + hm;
+    var y = new Date(now); y.setDate(now.getDate() - 1); if (d.toDateString() === y.toDateString()) return '어제 ' + hm;
+    return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + hm;
+  }
+  function logRow(c){
+    var miss = c.dir === 'in' && c.state === 'missed', dec = c.state === 'declined';
+    var ico = miss ? '<span class="li miss">✕</span>' : c.dir === 'in' ? '<span class="li in">↙</span>' : '<span class="li out">↗</span>';
+    var what = miss ? '부재중' : dec ? (c.dir === 'in' ? '거절함' : '상대가 거절') : c.state === 'missed' ? '안 받음' : c.state === 'done' && c.secs ? Math.floor(c.secs / 60) + '분 ' + (c.secs % 60) + '초' : c.dir === 'in' ? '받은 전화' : '건 전화';
+    return '<button type="button"' + (c.ext && !c.gone ? ' data-e="' + c.ext + '"' : ' disabled') + ' class="' + (miss ? 'miss' : '') + (c.new ? ' new' : '') + '">' + ico +
+      '<span class="n"><span class="nm">' + esc(c.nick) + (c.is_owner ? ' <i>사장님</i>' : '') + (c.video ? ' 🎥' : '') + '</span><small>' + (c.ext ? '☎ ' + c.ext + ' · ' : '') + what + '</small></span><span class="t">' + ago(c.at) + '</span></button>';
   }
   function close(){ if (el) { el.remove(); el = null; document.removeEventListener('keydown', key); } }
   function key(e){
@@ -79,13 +99,17 @@
           '</div>' +
           '<div class="pp-foot"><span class="pp-ret"></span><small>번호는 서로 보이지 않아요 · 통화는 방 통화 시간에서</small></div>' +
         '</div>' +
+        '<div class="pp-tabs"><button type="button" data-t="book">📖 번호부</button><button type="button" data-t="log">🕘 최근 통화' + (opt.missed ? '<span class="bd">' + opt.missed + '</span>' : '') + '</button></div>' +
+        '<div class="pp-log pp-book" hidden><b>🕘 최근 통화 <small>(이 방 · 50통까지)</small></b>' + ((opt.log || []).length ? opt.log.map(logRow).join('') : '<p class="pp-empty">아직 통화가 없어요. 번호부에서 골라 걸어 보세요.</p>') + '</div>' +
         '<div class="pp-book" hidden><b>📖 구내 전화번호부</b>' +
           (opt.book || []).map(function(b){ return '<button type="button" data-e="' + b.ext + '"' + (b.me ? ' disabled' : '') + '><span class="e">' + b.ext + '</span><span class="n">' + esc(b.nick) + (b.is_owner ? ' <i>사장님</i>' : '') + (b.me ? ' <i>나</i>' : '') + '</span>' + (b.call_ok ? '' : '<small>받기 꺼 둠</small>') + '</button>'; }).join('') +
         '</div>' +
       '</div>';
     document.body.appendChild(el);
     el.querySelectorAll('[data-k]').forEach(function(b){ b.onclick = function(){ press(b.getAttribute('data-k')); }; });
-    el.querySelectorAll('[data-e]').forEach(function(b){ b.onclick = function(){ digits = b.getAttribute('data-e'); tone([941, 1477], 90); paint(); el.querySelector('.pp-book').hidden = true; el.querySelector('.pp-lcd').scrollIntoView({ block: 'center', behavior: 'smooth' }); }; });
+    el.querySelectorAll('[data-e]').forEach(function(b){ b.onclick = function(){ digits = b.getAttribute('data-e'); tone([941, 1477], 90); paint(); el.querySelectorAll('.pp-book').forEach(function(x){ x.hidden = true; }); el.querySelectorAll('.pp-tabs button').forEach(function(x){ x.classList.remove('on'); }); el.querySelector('.pp-lcd').scrollIntoView({ block: 'center', behavior: 'smooth' }); }; });
+    el.querySelectorAll('.pp-tabs [data-t]').forEach(function(b){ b.onclick = function(){ tab(b.getAttribute('data-t')); }; });
+    if (opt.tab) setTimeout(function(){ tab(opt.tab); }, 50);
     el.querySelector('.pp-go').onclick = dial;
     el.querySelector('.pp-hs').onclick = dial;
     el.querySelector('.pp-x').onclick = close;

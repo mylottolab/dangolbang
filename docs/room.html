@@ -8,12 +8,13 @@
 <meta name="theme-color" content="#C2410C">
 <link rel="icon" href="icon.svg">
 <!-- 🏠 단골방 안: 가게 프로필 · 특가 띠(1~5, 가운데) · 대화 · 주문(공개/비공개 — 비공개는 남에게 ???) · 주문 응답 · 사장님 메뉴. 2026-12-10 -->
-<link rel="stylesheet" href="dgb.css?v=20261211n">
+<link rel="stylesheet" href="dgb.css?v=20261211p">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="dgb.js?v=20261211n"></script>
-<script src="aliascall_store.js?v=20261211n"></script>
-<script src="dgb_call.js?v=20261211n"></script>
-<script src="dgb_phone.js?v=20261211n"></script>
+<script src="dgb.js?v=20261211o"></script>
+<script src="aliascall_store.js?v=20261211o"></script>
+<script src="dgb_call.js?v=20261211o"></script>
+<script src="dgb_phone.js?v=20261211p"></script>
+<script src="dm_cloud.js?v=20261211b"></script>
 <script src="homeicon.js?v=20261210a"></script>
 <style>
 body{ display:flex; flex-direction:column; min-height:100vh; min-height:100dvh; }
@@ -425,7 +426,7 @@ details.rule summary{ font-weight:800; cursor:pointer; }
       if (b.disabled) return; var a = b.getAttribute('data-a');
       try {
         if (a === 'call' || a === 'vcall') { var cc = await D.rpc('dgb_call_check', { p_room: RID, p_mid: mid, p_video: a === 'vcall' }); if (!cc.ok) return D.toast(DGBCall.ERRS[cc.error] || D.errText(cc.error)); s.close(); return DGBCall.call({ room: RID, mid: mid, video: a === 'vcall', who: (extOf(mid) ? '☎ ' + extOf(mid) + ' · ' : '') + c.nick }); }
-        if (a === 'dm') { s.close(); if (th && th.state !== 'declined' && !(th.state === 'pending' && th.starter_me)) { location.href = 'dm.html?t=' + th.id; return; } if (th && th.state === 'pending') return D.toast(D.ERR.dm_pending); if (th) return D.toast(D.ERR.dm_declined); return dmFirst(c); }
+        if (a === 'dm') { s.close(); if (th) return DMCloud.openThread(th.id); return DMCloud.compose(c.mid, c.nick, cloudAv(c.nick, c.is_owner)); }   // ☁️ 구름 쪽지
         if (a === 'block') { var r = await D.rpc('dgb_block_mid', { p_room: RID, p_mid: mid, p_on: !c.blocked }); s.close(); D.toast(r.ok ? (r.blocked ? '차단했어요. 이분의 글이 보이지 않아요.' : '차단을 풀었어요.') : D.errText(r.error)); loadMsgs(true); return; }
         if (a === 'report') { var why = await pickReason(); if (!why) return; var p = await D.rpc('dgb_report', { p_room: RID, p_target: 'user', p_target_id: RID + ':' + mid, p_reason: why }); s.close(); return D.toast(p.ok ? '신고했어요. 운영팀이 24시간 안에 살펴봐요.' : D.errText(p.error)); }
         if (a === 'kick') { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '한 번 더 누르면 내보내요'; return; } var k = await D.rpc('dgb_kick_mid', { p_room: RID, p_mid: mid }); s.close(); D.toast(k.ok ? '내보냈어요.' : D.errText(k.error)); loadRoom(); }
@@ -533,6 +534,16 @@ details.rule summary{ font-weight:800; cursor:pointer; }
       '</div><p class="hint">무료 기간이 끝나도 방은 지워지지 않아요. 그 전에 누구든 이용권을 사면 1년 동안 열려요.</p><a class="btn g" href="guide.html#guest" style="min-height:44px">📖 그림으로 보는 사용법</a>');
     s.el.querySelector('#stShare').onclick = shareRoom;
   }
+  /* ☁️ 구름 쪽지 (2026-12-11): 단체 대화 위에 둘만 보는 쪽지를 띄움 (dm_cloud.js) */
+  function cloudAv(nick, own){ return '<span style="background:' + (own ? 'var(--own)' : '#8A7A6C') + '">' + esc(D.first(nick)) + '</span>'; }
+  DMCloud.init({ esc: esc, toast: D.toast, errText: D.errText, hm: D.hm, fullUrl: function(id){ return 'dm.html?t=' + id; },
+    list: async function(){ var l = await D.rpc('dgb_dm_list'); return (l || []).map(function(x){ return { id: x.id, nick: x.nick, unread: x.unread, av: cloudAv(x.nick, x.is_owner) }; }); },
+    open: async function(id){ var r = await D.rpc('dgb_dm_msgs', { p_thread: +id }); if (!r || !r.ok) return r;
+      return { ok: true, state: r.state, starter_me: r.starter_me, blocked: r.blocked, nick: r.nick + (r.is_owner ? ' (사장님)' : ''), sub: r.shop + ' 단골방 · 둘만 보는 쪽지', av: cloudAv(r.nick, r.is_owner), msgs: r.msgs }; },
+    reply: function(id, body){ return D.rpc('dgb_dm_reply', { p_thread: +id, p_body: body }); },
+    answer: function(id, y){ return D.rpc('dgb_dm_answer', { p_thread: +id, p_accept: y }); },
+    first: function(mid, body){ return D.rpc('dgb_dm_send', { p_room: RID, p_mid: mid, p_body: body }); },
+    notify: function(id){ D.notify(id, true); } });
   /* ☎ 구내 공중전화 (2026-12-11): 사장님 100, 단골 101~. 이용권이 있는 방이면 누구나 무료 (통화는 방 통화 시간에서) */
   var PB = null;
   var LG = null;
@@ -556,6 +567,12 @@ details.rule summary{ font-weight:800; cursor:pointer; }
     if (R.state !== 'live') return installSheet();
     DGBPhone.show({ book: PB.list, me: PB.me, room: R.shop.name, log: LG ? LG.list : [], missed: LG ? LG.missed : 0, tab: LG && LG.missed ? 'log' : null,
       onSeen: function(){ D.rpc('dgb_call_log_seen', { p_room: RID }).then(loadLog, function(){}); },
+      onMsg: async function(who){   /* ✉️ 둘만 문자 → 구름 쪽지 */
+        try { var c = await D.rpc('dgb_member_card', { p_room: RID, p_mid: who.mid }); if (!c.ok) return D.toast(D.errText(c.error));
+          if (c.thread) return DMCloud.openThread(c.thread.id);
+          if (!c.dm_ok) return D.toast(who.nick + '님은 쪽지 받기를 꺼 두었어요.');
+          DMCloud.compose(who.mid, c.nick, cloudAv(c.nick, c.is_owner)); } catch (e) { D.toast(D.errText(e)); }
+      },
       onDial: async function(who){
       try { var cc = await D.rpc('dgb_call_check', { p_room: RID, p_mid: who.mid, p_video: false }); if (!cc.ok) return D.toast(DGBCall.ERRS[cc.error] || D.errText(cc.error));
         DGBCall.call({ room: RID, mid: who.mid, video: false, who: '☎ ' + who.ext + ' · ' + who.nick }); } catch (e) { D.toast(D.errText(e)); }

@@ -8,12 +8,12 @@
 <meta name="theme-color" content="#C2410C">
 <link rel="icon" href="icon.svg">
 <!-- 🏠 단골방 안: 가게 프로필 · 특가 띠(1~5, 가운데) · 대화 · 주문(공개/비공개 — 비공개는 남에게 ???) · 주문 응답 · 사장님 메뉴. 2026-12-10 -->
-<link rel="stylesheet" href="dgb.css?v=20261212a">
+<link rel="stylesheet" href="dgb.css?v=20261212b">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="dgb.js?v=20261212a"></script>
-<script src="aliascall_store.js?v=20261212a"></script>
-<script src="dgb_call.js?v=20261212a"></script>
-<script src="dgb_phone.js?v=20261212a"></script>
+<script src="dgb.js?v=20261212b"></script>
+<script src="aliascall_store.js?v=20261212b"></script>
+<script src="dgb_call.js?v=20261212b"></script>
+<script src="dgb_phone.js?v=20261212b"></script>
 <script src="dm_cloud.js?v=20261211c"></script>
 <script src="homeicon.js?v=20261210a"></script>
 <style>
@@ -150,13 +150,14 @@ details.rule summary{ font-weight:800; cursor:pointer; }
       '<div class="l2">' + esc(s.area) + (s.hours ? ' · ' + esc(s.hours) : '') + '</div>' + (s.intro ? '<div class="intro">' + esc(s.intro) + '</div>' : '') +
       '<div class="acts">' + (s.phone ? '<a class="btn og" href="tel:' + esc(s.phone) + '">' + ICO.tel + '가게 전화 ' + esc(s.phone) + '</a>' : '') +
       (s.owner && !isOwner() && R.state === 'live' ? '<button class="btn og" type="button" id="anonCall">' + ICO.tel + '사장님께 번호 없이 통화</button>' : '') +
-      '<button class="btn g" type="button" id="shareBtn">방 알리기</button></div>' +
+      '<button class="btn g" type="button" id="shareBtn">방 알리기</button></div><div id="dgLink"></div>' +
       '<button type="button" id="pinBtn" style="align-self:flex-start;background:none;border:0;padding:2px 0;color:var(--acc);font:inherit;font-size:13px;font-weight:800;cursor:pointer">📌 이 가게를 바탕화면에 바로가기로</button>';
     var ac = D.$('anonCall'); if (ac) ac.onclick = async function(){
       if (!member()) return D.toast('방에 들어간 뒤 걸 수 있어요.');
       try { var om = await D.rpc('dgb_owner_mid', { p_room: RID }); if (!om) return D.toast('사장님이 지금 방에 없어요.'); callPick(om, s.name + ' 사장님'); } catch (e) { D.toast(D.errText(e)); }
     };
     D.$('shareBtn').onclick = shareRoom;
+    loadDangol();
     D.$('pinBtn').onclick = function(){ HomeIcon.open({ lang: 'ko' }); };
     D.$('heroEdit').onclick = logoSheet;
     drawDeals(); drawState(); drawJoin();
@@ -601,6 +602,31 @@ details.rule summary{ font-weight:800; cursor:pointer; }
       '<div class="warnbox">지금은 이용권이 없는 방이라 걸 수 없어요. 이용권이 생기면 바로 쓸 수 있어요.</div>' + (window.PPO_GARIM ? '' : '<button class="btn g" type="button" id="ppPass">이용권 보기</button>'));
     var b = s.el.querySelector('#ppPass'); if (b) b.onclick = function(){ s.close(); passSheet(); };
   }
+  /* 💬 2026-12-12 단골창구 ↔ 단골방 서로 보여 주기 (56_dangol_bang_link.sql · 1단계: 연결만) */
+  var DGL = null;
+  async function loadDangol(){
+    try { DGL = await D.rpc('dgb_dangol_of', { p_room: RID }); } catch (e) { DGL = null; }
+    var el = D.$('dgLink'); if (!el) return;
+    el.innerHTML = DGL && DGL.code ? '<a class="btn g" href="https://dangol.org/?c=' + encodeURIComponent(DGL.code) + '" target="_blank" rel="noopener" style="margin-top:2px;justify-content:space-between;width:100%"><span>💬 사장님께 1:1 문의 <span class="hint">(단골창구 · 둘만 보는 창구)</span></span><span>›</span></a>' : '';
+  }
+  async function paintDangolSet(s){
+    var box = s.el.querySelector('#dgSet'); if (!box) return;
+    await loadDangol();
+    if (DGL && DGL.code) {
+      box.innerHTML = '<span style="font-size:14.5px">「<b>' + esc(DGL.name) + '</b>」 단골창구와 이어져 있어요. 방 위에 <b>「사장님께 1:1 문의」</b> 단추가 보이고, 단골창구 손님 화면에는 <b>「이 가게 단골방도 있어요」</b>가 보여요.</span><button class="btn g" type="button" id="dgOff">연결 끊기</button>';
+      var sure = false; box.querySelector('#dgOff').onclick = async function(){ if (!sure) { sure = true; this.textContent = '한 번 더 누르면 끊어요'; return; }
+        try { await D.rpc('dgb_unlink_dangol', { p_room: RID }); D.toast('연결을 끊었어요.'); paintDangolSet(s); } catch (e) { D.toast(D.errText(e)); } };
+      return;
+    }
+    box.innerHTML = '<span class="hint" style="font-size:14px">사장님과 손님이 1:1로 이야기하는 <b>단골창구</b>도 쓰고 계시면 이어 보세요. 단골창구 사장님 화면 → <b>「👥 내 단골방 연결」 → 「연결 코드 받기」</b>의 6자리 숫자를 넣으면 돼요. (요금은 따로예요)</span>' +
+      '<div style="display:flex;gap:6px"><input id="dgCode" inputmode="numeric" maxlength="6" placeholder="6자리 숫자" style="flex:1;min-width:0;font-size:20px;letter-spacing:4px;text-align:center"><button class="btn own" type="button" id="dgGo" style="flex:none;width:auto;padding:0 18px">연결</button></div>';
+    box.querySelector('#dgGo').onclick = async function(){
+      var c = box.querySelector('#dgCode').value.replace(/\D/g, ''); if (c.length !== 6) return D.toast('6자리 숫자를 넣어 주세요.');
+      try { var r = await D.rpc('dgb_link_dangol', { p_room: RID, p_code: c }); if (!r.ok) return D.toast(r.error === 'link_code_bad' ? '숫자가 맞지 않거나 30분이 지났어요. 단골창구에서 새로 받아 주세요.' : D.errText(r.error));
+        D.toast('「' + r.name + '」 단골창구와 이었어요!'); paintDangolSet(s);
+      } catch (e) { D.toast(D.errText(e)); }
+    };
+  }
   function shareRoom(){ D.share(R.shop.name + ' 단골방', '🏠 ' + R.shop.name + '(' + R.shop.area + ') 단골방에 놀러 오세요! 사장님 특가 · 바로 주문 · 단골 이야기', 'https://dangolbang.kr/room.html?r=' + RID); }
   /* ── 메뉴: 내 설정 · 사장님 메뉴 ── */
   D.$('menu').onclick = function(){
@@ -711,7 +737,9 @@ details.rule summary{ font-weight:800; cursor:pointer; }
       '<label>영업시간<input id="mHours" maxlength="100" value="' + esc(sh.hours || '') + '" placeholder="예: 매일 10:30–21:00 · 일요일 쉼"></label>' +
       '<label>한 줄 소개<input id="mIntro" maxlength="300" value="' + esc(sh.intro || '') + '"></label>' +
       '<div class="sec">가게 사진 (첫 사진이 대표 · 최대 6장)</div><div class="pics" id="mPics"></div><label class="btn g" style="cursor:pointer">사진 더하기<input id="mPicIn" type="file" accept="image/*" hidden></label>' +
+      '<div class="sec">💬 단골창구 연결</div><div id="dgSet" class="card" style="gap:8px;padding:12px"><span class="hint">불러오는 중…</span></div>' +
       '<button class="btn own" type="button" id="mGo">저장</button>');
+    paintDangolSet(s);
     var pics = (sh.photos || []).slice(0, 6);
     function drawPics(){ s.el.querySelector('#mPics').innerHTML = pics.map(function(u, i){ return '<span><img alt="" src="' + esc(u) + '"><button type="button" data-x="' + i + '" aria-label="빼기">×</button></span>'; }).join('') || '<span class="hint">아직 사진이 없어요</span>';
       s.el.querySelectorAll('#mPics [data-x]').forEach(function(b){ b.onclick = function(){ pics.splice(+b.getAttribute('data-x'), 1); drawPics(); }; }); }

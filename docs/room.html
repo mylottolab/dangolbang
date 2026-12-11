@@ -462,7 +462,7 @@ details.rule summary{ font-weight:800; cursor:pointer; }
     var STORES = '<div class="row" style="margin-top:6px"><a class="btn g" style="min-height:42px;font-size:13.5px" href="https://play.google.com/store/apps/details?id=com.weaveapp.dangolbang" target="_blank" rel="noopener">Google Play</a><a class="btn g" style="min-height:42px;font-size:13.5px" href="https://apps.apple.com/kr/app/id6845369034" target="_blank" rel="noopener">App Store</a></div>';
     var cur = live ? R.plan : null, RANK = { basic: 1, plus: 2, premium: 3, dangolbang_room_1y: 1, dangolbang_plus_1y: 2, dangolbang_premium_1y: 3 };
     var s = D.sheet('<h3>' + esc(R.shop.name) + ' 방 이용권</h3>' + statusHtml(PL, PPO) +
-      (PPO ? '' : '<div class="sec" style="font-size:14px;color:var(--ink)">' + (live ? '이용권 연장 · 올리기' : '이용권 사기') + '</div>') +
+      (PPO ? '' : '<div class="sec" style="font-size:14px;color:var(--ink)">' + (live ? '이용권 연장 · 올리기' : '이용권 구매') + '</div>') +
       (web ? '<div class="warnbox"><b>결제는 단골방 앱에서 해요.</b><br>① 앱 받기 → ② 첫 화면에서 「' + esc(R.shop.name) + '」 찾기 → ③ 방에 들어가기 → ④ ⋯ 메뉴 → 이용권' + (canChoose ? ' → 「이 가게 사장님」 고르고 결제' : '에서 결제') + STORES + '</div>' : '') +
       (canChoose ? '<div class="card" style="gap:8px"><b>결제하시는 분은 누구세요?</b><div class="seg" id="pWho"><button type="button" data-o="1"' + (asOwn ? ' class="on"' : '') + '>이 가게 사장님이에요<small>「사장님」 표시 · 특가 · 주문 받기</small></button><button type="button" data-o="0"' + (asOwn ? '' : ' class="on"') + '>단골손님이에요<small>이름 옆에 🏅 훈장</small></button></div></div>' : '') +
       (PPO ? '<div class="card"><b>이용권</b><span class="hint">' + (R.shop.owner ? '이 방의 이용권은 사장님이 관리해요.' : '폰플러스원 요금제를 쓰시는 사장님은 ⋯ 메뉴 → 「이 가게 사장님이세요?」에서 결제 없이 이 방을 1년 동안 여실 수 있어요.') + '</span></div>' : PL.map(function(p){ var on = cur === ({ dangolbang_room_1y: 'basic', dangolbang_plus_1y: 'plus', dangolbang_premium_1y: 'premium' })[p[0]];
@@ -537,7 +537,7 @@ details.rule summary{ font-weight:800; cursor:pointer; }
     if (!R) return;
     var s = D.sheet('<h3>' + esc(R.shop.name) + ' 단골방</h3><div class="card" style="padding:0 12px">' +
       (member() ? '<button class="opt" type="button" data-a="me">내 설정 (닉네임 · 알림 · 통화)</button>' : '') +
-      (member() ? '<a class="opt" href="dm.html">쪽지함</a>' : '') + '<button class="opt" type="button" data-a="pass">이용권 (남은 기간 · 남은 양 · 사기)</button><button class="opt" type="button" data-a="share">방 알리기</button><button class="opt" type="button" data-a="pin">바탕화면에 바로가기 만들기</button>' +
+      (member() ? '<a class="opt" href="dm.html">쪽지함</a>' : '') + '<button class="opt" type="button" data-a="pass">이용권 (남은 기간 · 남은 양 · 구매)</button><button class="opt" type="button" data-a="share">방 알리기</button><button class="opt" type="button" data-a="pin">바탕화면에 바로가기 만들기</button>' +
       (isOwner() ? '<button class="opt" type="button" data-a="deal">특가 올리기 (' + (R.deals || []).length + ' / 5)</button><button class="opt" type="button" data-a="set">방 설정 (입장 방식 · 가게 정보)</button><button class="opt" type="button" data-a="pend">입장 기다리는 손님</button>' : '') +
       (member() && !isOwner() && !R.shop.owner ? '<button class="opt" type="button" data-a="owner">이 가게 사장님이세요?</button>' : '') +
       '<button class="opt" type="button" data-a="report">가게 정보가 달라요 · 신고</button><a class="opt" href="guide.html">📖 사용법 (따라 하기)</a><a class="opt" href="./">다른 단골방 찾기</a><a class="opt" href="delete.html" style="color:var(--sub);font-size:14px">계정 삭제</a></div>');

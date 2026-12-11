@@ -8,11 +8,11 @@
 <meta name="theme-color" content="#C2410C">
 <link rel="icon" href="icon.svg">
 <!-- 🏠 단골방 안: 가게 프로필 · 특가 띠(1~5, 가운데) · 대화 · 주문(공개/비공개 — 비공개는 남에게 ???) · 주문 응답 · 사장님 메뉴. 2026-12-10 -->
-<link rel="stylesheet" href="dgb.css?v=20261211g">
+<link rel="stylesheet" href="dgb.css?v=20261211h">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="dgb.js?v=20261211g"></script>
-<script src="aliascall_store.js?v=20261211g"></script>
-<script src="dgb_call.js?v=20261211g"></script>
+<script src="dgb.js?v=20261211h"></script>
+<script src="aliascall_store.js?v=20261211h"></script>
+<script src="dgb_call.js?v=20261211h"></script>
 <script src="homeicon.js?v=20261210a"></script>
 <style>
 body{ display:flex; flex-direction:column; min-height:100vh; min-height:100dvh; }
@@ -196,11 +196,14 @@ details.rule summary{ font-weight:800; cursor:pointer; }
     var h = '';
     if (R.state === 'trial') h = '<div class="state trial">무료 기간 D-' + daysLeft(R.trial_until) + ' · ' + D.ymd(R.trial_until) + '에 끝나요<button class="pill" type="button" data-pass>이용권</button></div>';
     else if (R.state === 'locked') h = '<div class="state locked">이용 기간이 끝나 읽기만 되는 방이에요<button class="pill" type="button" data-pass>다시 열기</button></div>';
-    else if (R.state === 'wait_pay') h = '<div class="state wait_pay">사장님이 이용권을 결제하면 열리는 방이에요<button class="pill" type="button" data-pass>이용권</button></div>';
+    else if (R.state === 'wait_pay') h = founderOwner() ? '<div class="state wait_pay">사장님, 이용권을 결제하면 방이 열려요<button class="pill" type="button" data-start>다음 할 일</button></div>' : '<div class="state wait_pay">사장님이 이용권을 결제하면 열리는 방이에요<button class="pill" type="button" data-pass>이용권</button></div>';
+    else if (R.state === 'live' && isOwner() && !(R.deals || []).length) h = '<div class="state trial">🏷 첫 특가를 올려 보세요. 방 위에 주렁주렁 걸려요<button class="pill" type="button" data-deal>특가 올리기</button></div>';
     else if (R.state === 'closed') h = '<div class="state locked">폐업한 가게의 방이에요</div>';
     else if (R.state === 'blocked') h = '<div class="state locked">운영 규칙 때문에 운영팀이 잠시 멈춘 방이에요(읽기만 돼요)</div>';
     D.$('state').innerHTML = h;
     var b = D.$('state').querySelector('[data-pass]'); if (b) b.onclick = passSheet;
+    b = D.$('state').querySelector('[data-start]'); if (b) b.onclick = ownerStart;
+    b = D.$('state').querySelector('[data-deal]'); if (b) b.onclick = dealPostSheet;
   }
   function drawJoin(){
     var box = D.$('joinbox');
@@ -443,26 +446,56 @@ details.rule summary{ font-weight:800; cursor:pointer; }
     };
   }
   /* ── 이용권 ── */
-  function passSheet(){
+  function founderOwner(){ return R.state === 'wait_pay' && R.me && R.me.role === 'founder'; }
+  function passSheet(opt){
+    var o = opt && typeof opt.owner === 'boolean' ? opt : {};
     var left = R.state === 'trial' ? daysLeft(R.trial_until) : 0, live = R.state === 'live';
     /* 상품마다 주는 양(45_dangolbang_plans_all.sql 과 같게): [sku, 이름, 값, 음성 분, 영상 분, 사진 GB] */
     var PL = [['dangolbang_room_1y', '기본형', '9,900원', 600, 60, 1], ['dangolbang_plus_1y', '실용형', '19,800원', 3600, 300, 3], ['dangolbang_premium_1y', '프리미엄형', '33,000원', 7200, 600, 6]];
     function spec(v, w, g){ return '<div class="spec"><span>📞 음성 통화<b>' + v.toLocaleString() + '분</b></span><span>🎥 영상 통화<b>' + w.toLocaleString() + '분</b></span><span>💾 사진 · 동영상 보관<b>' + g + 'GB</b></span></div>'; }
     var PPO = !!window.PPO_GARIM;   /* 폰플러스원 안: 이용권 · 보충권은 팔지 않음(사장님은 PPO 요금제로) */
+    var canChoose = !PPO && member() && !isOwner() && !R.shop.owner;   /* 사장님이 아직 없는 방: 결제하는 분이 사장님인지 단골인지 고름 */
+    var asOwn = isOwner() || (canChoose && (o.owner != null ? o.owner : founderOwner()));
+    var web = !PPO && !(window.ACStore && ACStore.inApp());
+    var STORES = '<div class="row" style="margin-top:6px"><a class="btn g" style="min-height:42px;font-size:13.5px" href="https://play.google.com/store/apps/details?id=com.weaveapp.dangolbang" target="_blank" rel="noopener">Google Play</a><a class="btn g" style="min-height:42px;font-size:13.5px" href="https://apps.apple.com/kr/app/id6845369034" target="_blank" rel="noopener">App Store</a></div>';
     var cur = live ? R.plan : null, RANK = { basic: 1, plus: 2, premium: 3, dangolbang_room_1y: 1, dangolbang_plus_1y: 2, dangolbang_premium_1y: 3 };
     var s = D.sheet('<h3>' + esc(R.shop.name) + ' 방 이용권</h3>' +
       (R.state === 'trial' ? '<div class="card" style="background:var(--dark);color:var(--darkInk);border:0"><b style="font-size:26px;color:#FDBA74">D-' + left + '</b><span style="font-size:13px">' + D.ymd(R.trial_until) + '에 무료 기간이 끝나요. ' + (PPO ? '사장님이 이용권을 켜시면 1년 동안 열려요.' : '그 전에 누구든 이용권을 결제하면 방이 1년 동안 열려요.') + ' 이용권이 없어도 방은 지워지지 않고 읽기만 되는 방이 돼요.</span></div>' : '') +
+      (web ? '<div class="warnbox"><b>결제는 단골방 앱에서 해요.</b><br>① 앱 받기 → ② 첫 화면에서 「' + esc(R.shop.name) + '」 찾기 → ③ 방에 들어가기 → ④ ⋯ 메뉴 → 이용권' + (canChoose ? ' → 「이 가게 사장님」 고르고 결제' : '에서 결제') + STORES + '</div>' : '') +
+      (canChoose ? '<div class="card" style="gap:8px"><b>결제하시는 분은 누구세요?</b><div class="seg" id="pWho"><button type="button" data-o="1"' + (asOwn ? ' class="on"' : '') + '>이 가게 사장님이에요<small>「사장님」 표시 · 특가 · 주문 받기</small></button><button type="button" data-o="0"' + (asOwn ? '' : ' class="on"') + '>단골손님이에요<small>이름 옆에 🏅 훈장</small></button></div></div>' : '') +
       (live ? '<div class="card" style="background:var(--ownBg);border-color:var(--own)"><b style="color:var(--ownText)">지금: ' + esc(R.plan_name) + ' · ' + D.ymd(R.plan_until) + '까지</b>' +
         (true ? '<span class="hint" style="color:var(--ownText)">올해 남은 통화: 음성 ' + R.voice_left.toLocaleString() + '분' + (' · 영상 ' + R.video_left.toLocaleString() + '분') + ' · 사진 · 동영상 보관 ' + R.store_gb + 'GB</span>' : '') + '</div>' : '') +
-      (PPO ? '<div class="card"><b>이용권</b><span class="hint">' + (R.shop.owner ? '이 방의 이용권은 사장님이 관리해요.' : '폰플러스원 요금제를 쓰시는 사장님은 ☰ 메뉴 → 「이 가게 사장님이세요?」에서 결제 없이 이 방을 1년 동안 여실 수 있어요.') + '</span></div>' : PL.map(function(p){ var on = cur === ({ dangolbang_room_1y: 'basic', dangolbang_plus_1y: 'plus', dangolbang_premium_1y: 'premium' })[p[0]];
-        return '<div class="card"' + (on ? ' style="border:1.5px solid var(--acc)"' : '') + '><div style="display:flex;justify-content:space-between;gap:8px"><b>' + p[1] + (on ? ' <span class="tag acc">지금</span>' : '') + '</b><b style="color:var(--acc)">' + p[2] + ' / 1년</b></div><span class="hint">대화 · 쪽지 · 특가 · 주문 + 1년 동안 방 전체가 함께 쓰는 양</span>' + spec(p[3], p[4], p[5]) + '<button class="btn' + (on ? ' g' : '') + '" type="button" data-buy="' + p[0] + '" style="min-height:44px">' + (on ? '1년 더 늘리기' : !cur ? p[1] + ' 결제하기' : RANK[p[0]] > RANK[cur] ? p[1] + '으로 올리기' : '이 값만큼 지금 상품 기간 더하기') + '</button></div>'; }).join('')) +
+      (PPO ? '<div class="card"><b>이용권</b><span class="hint">' + (R.shop.owner ? '이 방의 이용권은 사장님이 관리해요.' : '폰플러스원 요금제를 쓰시는 사장님은 ⋯ 메뉴 → 「이 가게 사장님이세요?」에서 결제 없이 이 방을 1년 동안 여실 수 있어요.') + '</span></div>' : PL.map(function(p){ var on = cur === ({ dangolbang_room_1y: 'basic', dangolbang_plus_1y: 'plus', dangolbang_premium_1y: 'premium' })[p[0]];
+        return '<div class="card"' + (on ? ' style="border:1.5px solid var(--acc)"' : '') + '><div style="display:flex;justify-content:space-between;gap:8px"><b>' + p[1] + (on ? ' <span class="tag acc">지금</span>' : '') + (!cur && p[0] === 'dangolbang_room_1y' ? ' <span class="tag found">처음이면 이걸로 충분해요</span>' : '') + '</b><b style="color:var(--acc)">' + p[2] + ' / 1년</b></div><span class="hint">대화 · 쪽지 · 특가 · 주문 + 1년 동안 방 전체가 함께 쓰는 양</span>' + spec(p[3], p[4], p[5]) + '<button class="btn' + (on ? ' g' : '') + '" type="button" data-buy="' + p[0] + '" style="min-height:44px">' + (on ? '1년 더 늘리기' : !cur ? p[1] + ' 결제하기' : RANK[p[0]] > RANK[cur] ? p[1] + '으로 올리기' : '이 값만큼 지금 상품 기간 더하기') + '</button></div>'; }).join('')) +
       (PPO ? '' : '<p class="specnote">💾 보관 = 방에서 주고받는 사진 · 동영상을 담아 두는 공간 (1GB ≈ 사진 3,000장 · 30초 동영상 100개)</p><p class="hint">통화 한도는 방 전체가 함께 써요. 자동으로 연장되지 않아요. 이용권 · 보충권은 사장님도 단골도 살 수 있고, 단골이 결제하면 훈장이 붙어요. 중간에 올리면 남은 기간의 값만큼 날짜를 더해 드려요.</p>') +
       (!PPO && member() && live ? '<div class="sec">보충권 · 누구나 살 수 있어요</div><div class="card"><span class="hint">모자랄 때 방 전체 한도를 늘려요. 이용권 기간 동안 써요. 단골이 보충하면 이름 옆에 훈장이 붙어요.</span><p class="specnote">💾 보관 = 방에서 주고받는 사진 · 동영상을 담아 두는 공간 (1GB ≈ 사진 3,000장 · 30초 동영상 100개)</p><div class="row"><button class="btn g" type="button" data-buy="dangolbang_voice_300" style="font-size:12.5px;flex-direction:column;gap:2px;padding:8px 4px;min-height:84px"><span>📞 음성 통화</span><b style="font-size:16px">+300분</b><span>3,300원</span></button>' +
         '<button class="btn g" type="button" data-buy="dangolbang_video_100" style="font-size:12.5px;flex-direction:column;gap:2px;padding:8px 4px;min-height:84px"><span>🎥 영상 통화</span><b style="font-size:16px">+100분</b><span>3,300원</span></button>' + '<button class="btn g" type="button" data-buy="dangolbang_store_1g" style="font-size:12.5px;flex-direction:column;gap:2px;padding:8px 4px;min-height:84px"><span>💾 보관</span><b style="font-size:16px">+1GB</b><span>1,100원</span></button></div>' +
         (!isOwner() ? '<div class="warnbox">사장님이 「손님끼리 통화」를 꺼 두시면, 보충한 통화 분은 사장님과의 통화에만 쓰여요.' + (R.guest_calls === false ? ' <b>지금은 꺼져 있어요.</b>' : '') + '</div>' : '') + '</div>' : '') +
-      (R.shop.owner ? '' : '<div class="card"><b>사장님께 이 방을 알려 주세요</b><span class="hint">사장님이 들어오시면 특가와 주문을 쓸 수 있어요.</span><button class="btn g" type="button" id="pShare">방 알리기 (카카오톡 · 문자 · 복사)</button></div>'));
-    s.el.querySelectorAll('[data-buy]').forEach(function(b){ b.onclick = function(){ s.close(); D.buy(b.getAttribute('data-buy'), RID, isOwner(), function(){ loadRoom(); }); }; });
+      (R.shop.owner || asOwn ? '' : '<div class="card"><b>사장님께 이 방을 알려 주세요</b><span class="hint">사장님이 들어오시면 특가와 주문을 쓸 수 있어요.</span><button class="btn g" type="button" id="pShare">방 알리기 (카카오톡 · 문자 · 복사)</button></div>'));
+    s.el.querySelectorAll('#pWho [data-o]').forEach(function(b){ b.onclick = function(){ asOwn = b.getAttribute('data-o') === '1'; s.el.querySelectorAll('#pWho [data-o]').forEach(function(x){ x.classList.toggle('on', x === b); }); }; });
+    s.el.querySelectorAll('[data-buy]').forEach(function(b){ b.onclick = function(){ if (web) return D.toast('결제는 단골방 앱에서 해요. 위 안내대로 앱에서 이어서 해 주세요.'); s.close(); D.buy(b.getAttribute('data-buy'), RID, asOwn, function(){ loadRoom(); }); }; });
     var b = s.el.querySelector('#pShare'); if (b) b.onclick = shareRoom;
+  }
+  /* 🧭 처음 시작 안내: 방을 막 만든 사람에게 「다음에 무엇을 하면 되는지」 한 장으로 */
+  function stepHtml(n, done, t, d, btn){ return '<div class="stp' + (done ? ' done' : '') + '"><i>' + (done ? '✓' : n) + '</i><div><b>' + t + '</b><span class="hint">' + d + '</span>' + (btn || '') + '</div></div>'; }
+  function ownerStart(){
+    var paid = R.state === 'live', web = !window.PPO_GARIM && !(window.ACStore && ACStore.inApp());
+    var s = D.sheet('<h3>사장님, 이렇게 하시면 돼요</h3><div class="steps">' +
+      stepHtml(1, true, '방 만들기', '끝났어요! 「' + esc(R.shop.name) + '」 방이 생겼어요.') +
+      stepHtml(2, paid, '이용권 결제', paid ? '방이 열렸어요.' : '기본형 9,900원(1년)부터. 결제하면 방이 열리고 이름 옆에 「사장님」 표시가 붙어요.' + (web ? ' <b>결제는 단골방 앱에서 해요.</b>' : ''), paid ? '' : '<button class="btn own" type="button" id="stPay" style="min-height:44px;margin-top:6px">이용권 고르기</button>') +
+      stepHtml(3, paid && (R.deals || []).length > 0, '특가 올리기', '⋯ 메뉴 → 특가 올리기. 사진 한 장과 값만 적으면 방 위에 걸려요.') +
+      stepHtml(4, false, '단골 부르기', '카카오톡 · 문자로 방 주소를 보내거나, 가게에 「단골방」 안내를 붙여 두세요.', '<button class="btn g" type="button" id="stShare" style="min-height:44px;margin-top:6px">방 알리기</button>') +
+      '</div><a class="btn g" href="guide.html#owner" style="min-height:44px">📖 그림으로 보는 사용법</a>');
+    var b = s.el.querySelector('#stPay'); if (b) b.onclick = function(){ s.close(); passSheet({ owner: true }); };
+    s.el.querySelector('#stShare').onclick = shareRoom;
+  }
+  function guestStart(){
+    var s = D.sheet('<h3>방이 열렸어요! 🎉</h3><div class="steps">' +
+      stepHtml(1, true, '방 열기', '2주 동안 무료로 써요(' + D.ymd(R.trial_until) + '까지).') +
+      stepHtml(2, false, '사장님께 알리기', '가게에 들렀을 때 「단골방 열었어요」 하고 방 주소를 보여 드리세요. 사장님이 들어오시면 특가 · 주문이 열려요.', '<button class="btn" type="button" id="stShare" style="min-height:44px;margin-top:6px">방 알리기 (카카오톡 · 문자 · 복사)</button>') +
+      stepHtml(3, false, '단골 모으기', '같은 가게 단골에게도 주소를 보내 주세요.') +
+      '</div><p class="hint">무료 기간이 끝나도 방은 지워지지 않아요. 그 전에 누구든 이용권을 사면 1년 동안 열려요.</p><a class="btn g" href="guide.html#guest" style="min-height:44px">📖 그림으로 보는 사용법</a>');
+    s.el.querySelector('#stShare').onclick = shareRoom;
   }
   function shareRoom(){ D.share(R.shop.name + ' 단골방', '🏠 ' + R.shop.name + '(' + R.shop.area + ') 단골방에 놀러 오세요! 사장님 특가 · 바로 주문 · 단골 이야기', 'https://dangolbang.kr/room.html?r=' + RID); }
   /* ── 메뉴: 내 설정 · 사장님 메뉴 ── */
@@ -473,14 +506,15 @@ details.rule summary{ font-weight:800; cursor:pointer; }
       (member() ? '<a class="opt" href="dm.html">쪽지함</a>' : '') + '<button class="opt" type="button" data-a="pass">이용권 · 무료 기간</button><button class="opt" type="button" data-a="share">방 알리기</button><button class="opt" type="button" data-a="pin">바탕화면에 바로가기 만들기</button>' +
       (isOwner() ? '<button class="opt" type="button" data-a="deal">특가 올리기 (' + (R.deals || []).length + ' / 5)</button><button class="opt" type="button" data-a="set">방 설정 (입장 방식 · 가게 정보)</button><button class="opt" type="button" data-a="pend">입장 기다리는 손님</button>' : '') +
       (member() && !isOwner() && !R.shop.owner ? '<button class="opt" type="button" data-a="owner">이 가게 사장님이세요?</button>' : '') +
-      '<button class="opt" type="button" data-a="report">가게 정보가 달라요 · 신고</button><a class="opt" href="./">다른 단골방 찾기</a><a class="opt" href="delete.html" style="color:var(--sub);font-size:14px">계정 삭제</a></div>');
+      '<button class="opt" type="button" data-a="report">가게 정보가 달라요 · 신고</button><a class="opt" href="guide.html">📖 사용법 (따라 하기)</a><a class="opt" href="./">다른 단골방 찾기</a><a class="opt" href="delete.html" style="color:var(--sub);font-size:14px">계정 삭제</a></div>');
     s.el.querySelectorAll('[data-a]').forEach(function(b){ b.onclick = function(){ var a = b.getAttribute('data-a'); s.close();
       ({ me: meSheet, pass: passSheet, share: shareRoom, pin: function(){ HomeIcon.open({ lang: 'ko' }); }, deal: dealPostSheet, set: setSheet, pend: pendSheet,
          owner: async function(){
            var info = { ppo: false }; try { info = await D.rpc('dgb_ppo_info'); } catch (e) {}
            var s2 = D.sheet('<h3>사장님이세요?</h3>' + (info.ppo
              ? '<p class="hint" style="font-size:14px;color:var(--sub)">폰플러스원 요금제에 단골방 사장님 이용권이 들어 있어요(' + (info.limit == null ? '여러' : info.limit) + '곳 · 지금 ' + info.used + '곳). 결제 없이 바로 「사장님」으로 등록돼요.</p><button class="btn own" type="button" id="ppoOwn">폰플러스원 요금제로 사장님 등록</button>'
-             : '<p class="hint" style="font-size:14px;color:var(--sub)">단골방 앱에서 「사장님으로」 이용권을 결제하시면 바로 「사장님」 표시가 붙고, 특가 올리기 · 주문 받기 · 방 설정을 쓸 수 있어요.</p>'));
+             : '<p class="hint" style="font-size:14px;color:var(--sub)">이용권을 「이 가게 사장님」으로 결제하시면 바로 「사장님」 표시가 붙고, 특가 올리기 · 주문 받기 · 방 설정을 쓸 수 있어요.</p><button class="btn own" type="button" id="ownPay">사장님으로 이용권 결제하기</button>'));
+           var op = s2.el.querySelector('#ownPay'); if (op) op.onclick = function(){ s2.close(); passSheet({ owner: true }); };
            var pb = s2.el.querySelector('#ppoOwn'); if (pb) pb.onclick = async function(){ try { var r = await D.rpc('dgb_ppo_owner', { p_room: RID }); if (!r.ok) return D.toast(D.errText(r.error)); s2.close(); D.toast('사장님으로 등록됐어요!'); loadRoom(); } catch (e) { D.toast(D.errText(e)); } };
          },
          report: async function(){ try { var r = await D.rpc('dgb_report', { p_room: RID, p_target: 'shop', p_target_id: RID, p_reason: '정보가 달라요' }); D.toast(r.ok ? '알려 주셔서 고마워요. 확인할게요.' : D.errText(r.error)); } catch (e) { D.toast(D.errText(e)); } } })[a]();
@@ -572,7 +606,7 @@ details.rule summary{ font-weight:800; cursor:pointer; }
       s.el.querySelectorAll('[data-y],[data-n]').forEach(function(b){ b.onclick = async function(){ var y = b.hasAttribute('data-y'); try { await D.rpc('dgb_member_decide', { p_room: RID, p_user: b.getAttribute(y ? 'data-y' : 'data-n'), p_accept: y }); b.closest('.it').remove(); D.toast(y ? '수락했어요.' : '거절했어요.'); } catch (e) { D.toast(D.errText(e)); } }; });
     } catch (e) { D.toast(D.errText(e)); }
   }
-  loadRoom().then(function(){ if (/new=1/.test(location.search) && R && R.ok) setTimeout(passSheet, 600); });
+  loadRoom().then(function(){ if (/new=1/.test(location.search) && R && R.ok) setTimeout(founderOwner() ? ownerStart : R.state === 'trial' && R.me && R.me.role === 'founder' ? guestStart : passSheet, 600); });
 })();
 </script>
 </body>

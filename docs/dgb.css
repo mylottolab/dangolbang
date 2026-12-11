@@ -80,4 +80,12 @@ input:focus, textarea:focus, select:focus{ outline:2px solid var(--acc); outline
 .inapp #pinBtn,.inapp [data-a="pin"]{display:none!important}
 .getapp{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;margin:18px 0 4px;text-align:center}.getapp span{flex-basis:100%}.getapp span{font-size:13px;color:var(--sub)}
 .getapp .store{display:inline-flex;align-items:center;gap:8px;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 16px;font-weight:800;text-decoration:none}
-.inapp .getapp{display:none!important}
+.inapp .getapp,.inapp .webonly{display:none!important}
+/* 🧭 처음 시작 안내 단계 (2026-12-11) */
+.steps{ display:flex; flex-direction:column; gap:10px; align-self:stretch; }
+.steps > .stp{ align-self:stretch; width:100%; } .stp b{ font-size:15px; } .stp .hint{ font-size:13.5px; line-height:1.55; }
+.stp{ display:flex; gap:10px; align-items:flex-start; padding:12px; border-radius:14px; border:1px solid var(--line); background:var(--card); }
+.stp > i{ flex:none; width:28px; height:28px; border-radius:14px; background:var(--accBg); color:var(--acc); font-style:normal; font-weight:900; display:flex; align-items:center; justify-content:center; font-size:14px; }
+.stp > div{ display:flex; flex-direction:column; gap:2px; min-width:0; flex:1; }
+.stp.done{ background:var(--ownBg); border-color:transparent; } .stp.done > i{ background:var(--own); color:var(--ownInk); }
+.stp.done b{ color:var(--ownText); }

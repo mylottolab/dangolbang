@@ -110,7 +110,7 @@
     };
     E.end = function(why){
       if (E.ended) return; E.ended = true;
-      if (E.spkUsed) { try { AliasNative.setSpeaker(false); } catch (e) {} }
+      if (E.spkUsed) { try { if (typeof AliasNative.callAudioEnd === 'function') AliasNative.callAudioEnd(); else AliasNative.setSpeaker(false); } catch (e) {} }
       E.send({ t: 'bye' });
       /* 어느 쪽이 어떻게 끝나든 서버에 「끝」을 남깁니다(안 그러면 다음 손님이 「통화 중」에 걸림) */
       if (o.call && o.finish && why !== 'declined') { try { o.finish(); } catch (e) {} }

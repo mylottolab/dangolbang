@@ -130,7 +130,7 @@
     };
     E.controls = function(hang){
       var list = [
-        { icon: '🔇', label: o.t('소리 끄기', 'Mute'), on: function(b){ var a = E.local && E.local.getAudioTracks()[0]; if (!a) return; a.enabled = !a.enabled; b.classList.toggle('koff', !a.enabled); } },
+        { icon: '🎤', label: o.t('내 목소리 끄기', 'Mute'), on: function(b){ var a = E.local && E.local.getAudioTracks()[0]; if (!a) return; a.enabled = !a.enabled; b.classList.toggle('koff', !a.enabled); b.textContent = a.enabled ? '🎤' : '🔇'; var l = b.parentNode && b.parentNode.querySelector('small'); if (l) l.textContent = a.enabled ? o.t('내 목소리 끄기', 'Mute') : o.t('내 목소리 켜기', 'Unmute'); } },
         { icon: '✕', label: o.t('끊기', 'End'), cls: 'kend', on: hang }
       ];
       /* 🔈 스피커 ↔ 귀에 대기 (2026-12-11): 앱의 창구(AliasNative.setSpeaker)가 있을 때만 */

@@ -8,12 +8,12 @@
 <meta name="theme-color" content="#C2410C">
 <link rel="icon" href="icon.svg">
 <!-- 🏠 단골방 안: 가게 프로필 · 특가 띠(1~5, 가운데) · 대화 · 주문(공개/비공개 — 비공개는 남에게 ???) · 주문 응답 · 사장님 메뉴. 2026-12-10 -->
-<link rel="stylesheet" href="dgb.css?v=20261211l">
+<link rel="stylesheet" href="dgb.css?v=20261211m">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="dgb.js?v=20261211l"></script>
-<script src="aliascall_store.js?v=20261211l"></script>
-<script src="dgb_call.js?v=20261211l"></script>
-<script src="dgb_phone.js?v=20261211l"></script>
+<script src="dgb.js?v=20261211m"></script>
+<script src="aliascall_store.js?v=20261211m"></script>
+<script src="dgb_call.js?v=20261211m"></script>
+<script src="dgb_phone.js?v=20261211m"></script>
 <script src="homeicon.js?v=20261210a"></script>
 <style>
 body{ display:flex; flex-direction:column; min-height:100vh; min-height:100dvh; }
@@ -424,7 +424,7 @@ details.rule summary{ font-weight:800; cursor:pointer; }
     s.el.querySelectorAll('[data-a]').forEach(function(b){ b.onclick = async function(){
       if (b.disabled) return; var a = b.getAttribute('data-a');
       try {
-        if (a === 'call' || a === 'vcall') { var cc = await D.rpc('dgb_call_check', { p_room: RID, p_mid: mid, p_video: a === 'vcall' }); if (!cc.ok) return D.toast(DGBCall.ERRS[cc.error] || D.errText(cc.error)); s.close(); return DGBCall.call({ room: RID, mid: mid, video: a === 'vcall', who: c.nick }); }
+        if (a === 'call' || a === 'vcall') { var cc = await D.rpc('dgb_call_check', { p_room: RID, p_mid: mid, p_video: a === 'vcall' }); if (!cc.ok) return D.toast(DGBCall.ERRS[cc.error] || D.errText(cc.error)); s.close(); return DGBCall.call({ room: RID, mid: mid, video: a === 'vcall', who: (extOf(mid) ? '☎ ' + extOf(mid) + ' · ' : '') + c.nick }); }
         if (a === 'dm') { s.close(); if (th && th.state !== 'declined' && !(th.state === 'pending' && th.starter_me)) { location.href = 'dm.html?t=' + th.id; return; } if (th && th.state === 'pending') return D.toast(D.ERR.dm_pending); if (th) return D.toast(D.ERR.dm_declined); return dmFirst(c); }
         if (a === 'block') { var r = await D.rpc('dgb_block_mid', { p_room: RID, p_mid: mid, p_on: !c.blocked }); s.close(); D.toast(r.ok ? (r.blocked ? '차단했어요. 이분의 글이 보이지 않아요.' : '차단을 풀었어요.') : D.errText(r.error)); loadMsgs(true); return; }
         if (a === 'report') { var why = await pickReason(); if (!why) return; var p = await D.rpc('dgb_report', { p_room: RID, p_target: 'user', p_target_id: RID + ':' + mid, p_reason: why }); s.close(); return D.toast(p.ok ? '신고했어요. 운영팀이 24시간 안에 살펴봐요.' : D.errText(p.error)); }
@@ -558,7 +558,7 @@ details.rule summary{ font-weight:800; cursor:pointer; }
       onSeen: function(){ D.rpc('dgb_call_log_seen', { p_room: RID }).then(loadLog, function(){}); },
       onDial: async function(who){
       try { var cc = await D.rpc('dgb_call_check', { p_room: RID, p_mid: who.mid, p_video: false }); if (!cc.ok) return D.toast(DGBCall.ERRS[cc.error] || D.errText(cc.error));
-        DGBCall.call({ room: RID, mid: who.mid, video: false, who: '☎ ' + who.ext + ' ' + who.nick }); } catch (e) { D.toast(D.errText(e)); }
+        DGBCall.call({ room: RID, mid: who.mid, video: false, who: '☎ ' + who.ext + ' · ' + who.nick }); } catch (e) { D.toast(D.errText(e)); }
     } });
   }
   function installSheet(){   /* 이용권이 없는 방: 공중전화가 무엇인지 · 이용권이 있어야 걸린다는 안내 */
@@ -616,7 +616,7 @@ details.rule summary{ font-weight:800; cursor:pointer; }
   function callPick(mid, who){
     var s = D.sheet('<h3>' + esc(who) + '</h3><p class="hint">번호는 서로 보이지 않아요. 방 전체 통화 한도에서 깎여요.</p>' +
       '<button class="btn" type="button" data-v="0">📞 음성 통화</button><button class="btn g" type="button" data-v="1">🎥 영상 통화</button>');
-    s.el.querySelectorAll('[data-v]').forEach(function(b){ b.onclick = function(){ s.close(); DGBCall.call({ room: RID, mid: mid, video: b.getAttribute('data-v') === '1', who: who }); }; });
+    s.el.querySelectorAll('[data-v]').forEach(function(b){ b.onclick = function(){ s.close(); DGBCall.call({ room: RID, mid: mid, video: b.getAttribute('data-v') === '1', who: (extOf(mid) ? '☎ ' + extOf(mid) + ' · ' : '') + who }); }; });
   }
   /* 📷 사진 보내기(실용형 · 프리미엄형) */
   function canPhoto(){ return R && R.state === 'live' && member(); }

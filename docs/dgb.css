@@ -184,3 +184,10 @@ input:focus, textarea:focus, select:focus{ outline:2px solid var(--acc); outline
 .pp-msg small{ font-size:11.5px; font-weight:700; opacity:.75; }
 .pp-msg.ready{ opacity:1; box-shadow:0 3px 0 #B9A27E, 0 0 0 3px rgba(255,255,255,.55), 0 4px 8px rgba(0,0,0,.25); }
 .pp-msg:active{ transform:translateY(3px); }
+/* 🙂 프로필 사진 · 그림 (2026-12-11) */
+.av .fc-i, .fc-i{ width:100%; height:100%; object-fit:cover; border-radius:50%; display:block; }
+.av .fc-e, .fc-e{ font-style:normal; font-size:1.35em; line-height:1; }
+.av:has(.fc-e){ background:var(--tint) !important; }
+.facegrid{ display:grid; grid-template-columns:repeat(8, minmax(0,1fr)); gap:4px; }
+.facegrid button{ border:0; background:none; font-size:24px; padding:6px 0; border-radius:10px; cursor:pointer; }
+.facegrid button:active, .facegrid button.on{ background:var(--accBg); }

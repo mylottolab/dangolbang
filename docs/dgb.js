@@ -49,6 +49,12 @@
     } catch (e) {}
   }
   function won(n){ return (Number(n) || 0).toLocaleString('ko-KR') + '원'; }
+  /* 🙂 프로필: 사진 주소 · 'e:그림' · 없으면 첫 글자 (54_dangolbang_face.sql) */
+  function face(photo, nick){
+    if (photo && /^e:/.test(photo)) return '<i class="fc-e">' + esc(photo.slice(2)) + '</i>';
+    if (photo && /^https:\/\/[^"'<>]+\/dangolbang\/[0-9a-f-]{36}\/face\//.test(photo)) return '<img class="fc-i" alt="" loading="lazy" src="' + esc(photo) + '">';
+    return esc(first(nick));
+  }
   function first(s){ s = String(s || '').replace(/\[[^\]]*\]/g, ''); var m = s.match(/[\p{L}\p{N}]/u); return m ? m[0] : '?'; }   // [시험] 같은 머리말 · 기호는 건너뜀
   function photo(path, label){ return path ? '<img alt="" src="' + esc(path) + '">' : esc(first(label)); }
   function hm(t){ var d = new Date(t); return (d.getHours() < 12 ? '오전 ' : '오후 ') + ((d.getHours() % 12) || 12) + ':' + String(d.getMinutes()).padStart(2, '0'); }
@@ -151,10 +157,10 @@
     ready().then(function(){ ACStore.buy(sku, { usageKind: asOwner ? 'dangolbang_owner' : 'dangolbang', usageTargetId: room || null }); });
   }
   /* 📷 사진 올리기: 긴 변 1600px · JPEG 로 줄여서 Storage 'dangolbang/<방>/<chat|shop|deal>/<임의>.jpg' 에. 주소를 돌려줌 */
-  function shrink(file){
+  function shrink(file, max){
     return new Promise(function(ok, no){
       var img = new Image(), u = URL.createObjectURL(file);
-      img.onload = function(){ var M = 1600, w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, M / Math.max(w, h));
+      img.onload = function(){ var M = max || 1600, w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, M / Math.max(w, h));
         var c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
         c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
         c.toBlob(function(b){ b ? ok(b) : no(new Error('photo_bad')); }, 'image/jpeg', 0.82); };
@@ -165,8 +171,9 @@
   async function upload(room, kind, file){
     if (!file || !/^image\//.test(file.type || 'image/')) throw new Error('photo_bad');
     await ready();
-    var blob = await shrink(file);
+    var blob = await shrink(file, kind === 'face' ? 640 : 1600);
     var id = (window.crypto && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2)).replace(/[^A-Za-z0-9_-]/g, '');
+    if (kind === 'face') { var ss = (await sb.auth.getSession()).data.session; id = (ss && ss.user ? ss.user.id : '') + '-' + id.slice(0, 12); }   // 🙂 프로필 사진: 파일 이름이 내 계정 번호로 시작해야 올라감(54)
     var path = room + '/' + kind + '/' + id + '.jpg';
     var r = await sb.storage.from('dangolbang').upload(path, blob, { contentType: 'image/jpeg', upsert: false });
     if (r.error) throw new Error(/row-level|policy|403|Unauthorized/i.test(r.error.message || '') ? 'photo_denied' : (r.error.message || 'photo_fail'));
@@ -193,5 +200,5 @@
     return URL0 + '/storage/v1/object/public/dangolbang/' + path;
   }
   window.DGB = { CATS: CATS, BIZ: BIZ, sb: sb, URL: URL0, KEY: KEY0, $: $, esc: esc, toast: toast, errText: errText, ERR: ERR, ready: ready, rpc: rpc, notify: notify,
-    won: won, first: first, photo: photo, hm: hm, ymd: ymd, sheet: sheet, themeBtn: themeBtn, copy: copy, share: share, ensureAge: ensureAge, isApp: isApp, pushSync: pushSync, buy: buy, upload: upload, uploadVideo: uploadVideo, videoSecs: videoSecs };
+    won: won, first: first, face: face, photo: photo, hm: hm, ymd: ymd, sheet: sheet, themeBtn: themeBtn, copy: copy, share: share, ensureAge: ensureAge, isApp: isApp, pushSync: pushSync, buy: buy, upload: upload, uploadVideo: uploadVideo, videoSecs: videoSecs };
 })();

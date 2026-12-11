@@ -8,13 +8,13 @@
 <meta name="theme-color" content="#C2410C">
 <link rel="icon" href="icon.svg">
 <!-- 🏠 단골방 안: 가게 프로필 · 특가 띠(1~5, 가운데) · 대화 · 주문(공개/비공개 — 비공개는 남에게 ???) · 주문 응답 · 사장님 메뉴. 2026-12-10 -->
-<link rel="stylesheet" href="dgb.css?v=20261211p">
+<link rel="stylesheet" href="dgb.css?v=20261211q">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="dgb.js?v=20261211o"></script>
-<script src="aliascall_store.js?v=20261211o"></script>
-<script src="dgb_call.js?v=20261211o"></script>
-<script src="dgb_phone.js?v=20261211p"></script>
-<script src="dm_cloud.js?v=20261211b"></script>
+<script src="dgb.js?v=20261211q"></script>
+<script src="aliascall_store.js?v=20261211q"></script>
+<script src="dgb_call.js?v=20261211q"></script>
+<script src="dgb_phone.js?v=20261211q"></script>
+<script src="dm_cloud.js?v=20261211c"></script>
 <script src="homeicon.js?v=20261210a"></script>
 <style>
 body{ display:flex; flex-direction:column; min-height:100vh; min-height:100dvh; }
@@ -276,7 +276,7 @@ details.rule summary{ font-weight:800; cursor:pointer; }
     D.$('chat').innerHTML = MSGS.map(function(m){
       if (m.kind === 'system') return '<div class="sys">' + esc(m.body) + '</div>';
       if (m.kind === 'deal') return '<button class="dealmsg" type="button" data-deal>' + esc(m.body) + ' ›</button>';
-      var av = m.mine ? '' : '<span class="av' + (m.is_owner ? ' own' : '') + '" role="button" tabindex="0" aria-label="' + esc(m.nick || '') + '" data-mid="' + (m.mid || '') + '">' + esc(D.first(m.nick)) + '</span>', inner;
+      var av = m.mine ? '' : '<span class="av' + (m.is_owner ? ' own' : '') + '" role="button" tabindex="0" aria-label="' + esc(m.nick || '') + '" data-mid="' + (m.mid || '') + '">' + D.face(m.photo, m.nick) + '</span>', inner;
       if (m.kind === 'order' || m.kind === 'order_reply') {
         var o = m.order || { masked: true, status: 'sent' }, ord = m.kind === 'order';
         var head = ord ? ICO[o.masked ? 'lock' : 'rcpt'] + (o.masked ? '비공개 주문' : m.mine ? '내 주문' : (isOwner() ? '새 주문' : '주문')) + ' · ' + D.hm(m.at) +
@@ -411,7 +411,7 @@ details.rule summary{ font-weight:800; cursor:pointer; }
     var c; try { c = await D.rpc('dgb_member_card', { p_room: RID, p_mid: mid }); } catch (e) { return D.toast(D.errText(e)); }
     if (!c.ok) return D.toast(D.errText(c.error));
     var th = c.thread, dmLabel = th && th.state === 'open' ? '쪽지 대화 열기' : th && th.state === 'pending' ? (th.starter_me ? '쪽지 · 수락 기다리는 중' : '받은 쪽지 보기 (수락 · 거절)') : '쪽지 보내기';
-    var s = D.sheet('<div style="display:flex;align-items:center;gap:12px"><span class="av' + (c.is_owner ? ' own' : '') + '" style="width:52px;height:52px;border-radius:26px;font-size:20px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;background:' + (c.is_owner ? 'var(--own)' : 'var(--mute)') + '">' + esc(D.first(c.nick)) + '</span>' +
+    var s = D.sheet('<div style="display:flex;align-items:center;gap:12px"><span class="av' + (c.is_owner ? ' own' : '') + '" style="width:52px;height:52px;border-radius:26px;font-size:20px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;background:' + (c.is_owner ? 'var(--own)' : 'var(--mute)') + ';overflow:hidden">' + D.face(c.photo, c.nick) + '</span>' +
       '<div style="min-width:0"><h3>' + esc(c.nick) + '</h3><div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:2px">' + (c.is_owner ? '<span class="tag own">사장님</span>' : '') + (c.founder && !c.is_owner ? '<span class="tag found">방을 연 단골</span>' : '') +
       (c.medal_until ? '<span class="tag medal">훈장 · ' + D.ymd(c.medal_until) + '까지</span>' : '') + (extOf(mid) ? '<span class="tag" style="background:#FDE3CF;color:#9A3A06">☎ 구내 ' + extOf(mid) + '</span>' : '') + '</div><p class="hint">' + D.ymd(c.joined_at) + '부터 이 방 단골</p></div></div>' +
       (c.is_me ? '<p class="hint">나예요. 닉네임 · 알림은 메뉴 → 내 설정에서 바꿀 수 있어요.</p>' :
@@ -426,7 +426,7 @@ details.rule summary{ font-weight:800; cursor:pointer; }
       if (b.disabled) return; var a = b.getAttribute('data-a');
       try {
         if (a === 'call' || a === 'vcall') { var cc = await D.rpc('dgb_call_check', { p_room: RID, p_mid: mid, p_video: a === 'vcall' }); if (!cc.ok) return D.toast(DGBCall.ERRS[cc.error] || D.errText(cc.error)); s.close(); return DGBCall.call({ room: RID, mid: mid, video: a === 'vcall', who: (extOf(mid) ? '☎ ' + extOf(mid) + ' · ' : '') + c.nick }); }
-        if (a === 'dm') { s.close(); if (th) return DMCloud.openThread(th.id); return DMCloud.compose(c.mid, c.nick, cloudAv(c.nick, c.is_owner)); }   // ☁️ 구름 쪽지
+        if (a === 'dm') { s.close(); if (th) return DMCloud.openThread(th.id); return DMCloud.compose(c.mid, c.nick, cloudAv(c.nick, c.is_owner, c.photo)); }   // ☁️ 구름 쪽지
         if (a === 'block') { var r = await D.rpc('dgb_block_mid', { p_room: RID, p_mid: mid, p_on: !c.blocked }); s.close(); D.toast(r.ok ? (r.blocked ? '차단했어요. 이분의 글이 보이지 않아요.' : '차단을 풀었어요.') : D.errText(r.error)); loadMsgs(true); return; }
         if (a === 'report') { var why = await pickReason(); if (!why) return; var p = await D.rpc('dgb_report', { p_room: RID, p_target: 'user', p_target_id: RID + ':' + mid, p_reason: why }); s.close(); return D.toast(p.ok ? '신고했어요. 운영팀이 24시간 안에 살펴봐요.' : D.errText(p.error)); }
         if (a === 'kick') { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '한 번 더 누르면 내보내요'; return; } var k = await D.rpc('dgb_kick_mid', { p_room: RID, p_mid: mid }); s.close(); D.toast(k.ok ? '내보냈어요.' : D.errText(k.error)); loadRoom(); }
@@ -535,11 +535,11 @@ details.rule summary{ font-weight:800; cursor:pointer; }
     s.el.querySelector('#stShare').onclick = shareRoom;
   }
   /* ☁️ 구름 쪽지 (2026-12-11): 단체 대화 위에 둘만 보는 쪽지를 띄움 (dm_cloud.js) */
-  function cloudAv(nick, own){ return '<span style="background:' + (own ? 'var(--own)' : '#8A7A6C') + '">' + esc(D.first(nick)) + '</span>'; }
+  function cloudAv(nick, own, photo){ return '<span style="background:' + (photo && /^e:/.test(photo) ? 'var(--tint)' : own ? 'var(--own)' : '#8A7A6C') + '">' + D.face(photo, nick) + '</span>'; }
   DMCloud.init({ esc: esc, toast: D.toast, errText: D.errText, hm: D.hm, fullUrl: function(id){ return 'dm.html?t=' + id; },
-    list: async function(){ var l = await D.rpc('dgb_dm_list'); return (l || []).map(function(x){ return { id: x.id, nick: x.nick, unread: x.unread, av: cloudAv(x.nick, x.is_owner) }; }); },
+    list: async function(){ var l = await D.rpc('dgb_dm_list'); return (l || []).map(function(x){ return { id: x.id, nick: x.nick, unread: x.unread, av: cloudAv(x.nick, x.is_owner, x.photo) }; }); },
     open: async function(id){ var r = await D.rpc('dgb_dm_msgs', { p_thread: +id }); if (!r || !r.ok) return r;
-      return { ok: true, state: r.state, starter_me: r.starter_me, blocked: r.blocked, nick: r.nick + (r.is_owner ? ' (사장님)' : ''), sub: r.shop + ' 단골방 · 둘만 보는 쪽지', av: cloudAv(r.nick, r.is_owner), msgs: r.msgs }; },
+      return { ok: true, state: r.state, starter_me: r.starter_me, blocked: r.blocked, nick: r.nick + (r.is_owner ? ' (사장님)' : ''), sub: r.shop + ' 단골방 · 둘만 보는 쪽지', av: cloudAv(r.nick, r.is_owner, r.photo), msgs: r.msgs }; },
     reply: function(id, body){ return D.rpc('dgb_dm_reply', { p_thread: +id, p_body: body }); },
     answer: function(id, y){ return D.rpc('dgb_dm_answer', { p_thread: +id, p_accept: y }); },
     first: function(mid, body){ return D.rpc('dgb_dm_send', { p_room: RID, p_mid: mid, p_body: body }); },
@@ -571,7 +571,7 @@ details.rule summary{ font-weight:800; cursor:pointer; }
         try { var c = await D.rpc('dgb_member_card', { p_room: RID, p_mid: who.mid }); if (!c.ok) return D.toast(D.errText(c.error));
           if (c.thread) return DMCloud.openThread(c.thread.id);
           if (!c.dm_ok) return D.toast(who.nick + '님은 쪽지 받기를 꺼 두었어요.');
-          DMCloud.compose(who.mid, c.nick, cloudAv(c.nick, c.is_owner)); } catch (e) { D.toast(D.errText(e)); }
+          DMCloud.compose(who.mid, c.nick, cloudAv(c.nick, c.is_owner, c.photo)); } catch (e) { D.toast(D.errText(e)); }
       },
       onDial: async function(who){
       try { var cc = await D.rpc('dgb_call_check', { p_room: RID, p_mid: who.mid, p_video: false }); if (!cc.ok) return D.toast(DGBCall.ERRS[cc.error] || D.errText(cc.error));
@@ -610,14 +610,34 @@ details.rule summary{ font-weight:800; cursor:pointer; }
          report: async function(){ try { var r = await D.rpc('dgb_report', { p_room: RID, p_target: 'shop', p_target_id: RID, p_reason: '정보가 달라요' }); D.toast(r.ok ? '알려 주셔서 고마워요. 확인할게요.' : D.errText(r.error)); } catch (e) { D.toast(D.errText(e)); } } })[a]();
     }; });
   };
+  var FACE_EMO = '🐶 🐱 🐻 🐼 🐰 🦊 🐯 🦁 🐮 🐷 🐸 🐵 🐧 🐥 🦉 🐳 🌸 🌻 🌷 🍀 🌙 ⭐ ☀️ 🌈 🍎 🍓 ☕ 🍜 ⚽ 🎵 👵 👴 👩 👨 👧 👦'.split(' ');
   function meSheet(){
     var m = R.me;
-    var s = D.sheet('<h3>내 설정</h3><label>닉네임 (하루 1번 바꿀 수 있어요)<input id="sNick" maxlength="12" value="' + esc(m.nick) + '"></label>' +
+    var s = D.sheet('<h3>내 설정</h3>' +
+      '<div style="display:flex;align-items:center;gap:12px"><span class="av" id="fcNow" style="width:64px;height:64px;border-radius:32px;font-size:24px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;overflow:hidden;flex:none;background:var(--mute)">' + D.face(m.photo, m.nick) + '</span>' +
+        '<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px"><b>🙂 프로필 바꾸기</b><span class="hint">닉네임 첫 글자 대신 보일 내 사진이나 그림이에요. 이 방 사람만 봐요.</span></div></div>' +
+      '<div class="row"><button class="btn g" type="button" id="fcPhoto">📷 내 사진</button><button class="btn g" type="button" id="fcNone">첫 글자로</button></div>' +
+      '<div class="facegrid" id="fcGrid">' + FACE_EMO.map(function(x){ return '<button type="button" data-e="' + x + '">' + x + '</button>'; }).join('') + '</div>' +
+      '<label class="chk"><input type="checkbox" id="fcAll" checked>내 모든 단골방에 같이 쓰기</label><input type="file" id="fcFile" accept="image/*" hidden>' +
+      '<label>닉네임 (하루 1번 바꿀 수 있어요)<input id="sNick" maxlength="12" value="' + esc(m.nick) + '"></label>' +
       '<label class="chk"><input type="checkbox" id="sOwn"' + (m.notify_owner !== false ? ' checked' : '') + '>사장님 글 · 특가 알림 받기</label>' +
       '<label class="chk"><input type="checkbox" id="sAll"' + (m.notify_all ? ' checked' : '') + '>일반 대화 알림 받기</label>' +
       '<label class="chk"><input type="checkbox" id="sCall"' + (m.call_ok ? ' checked' : '') + '>이 방 사람에게서 통화 받기</label>' +
       '<label class="chk"><input type="checkbox" id="sDm"' + (m.dm_ok !== false ? ' checked' : '') + '>이 방 사람에게서 쪽지 받기 (처음 쪽지는 내가 수락해야 열려요)</label>' +
       '<button class="btn" type="button" id="sGo">저장</button><button class="btn g" type="button" id="sLeave" style="color:var(--red)">방 나가기</button>');
+    async function setFace(v){
+      try { var r = await D.rpc('dgb_set_photo', { p_room: RID, p_photo: v, p_all: s.el.querySelector('#fcAll').checked }); if (!r.ok) return D.toast(D.errText(r.error));
+        m.photo = r.photo; s.el.querySelector('#fcNow').innerHTML = D.face(r.photo, m.nick); D.toast('프로필을 바꿨어요.'); loadMsgs && loadMsgs(true);
+      } catch (e) { D.toast(D.errText(e)); }
+    }
+    s.el.querySelectorAll('#fcGrid [data-e]').forEach(function(b){ b.onclick = function(){ setFace('e:' + b.getAttribute('data-e')); }; });
+    s.el.querySelector('#fcNone').onclick = function(){ setFace(''); };
+    s.el.querySelector('#fcPhoto').onclick = function(){ s.el.querySelector('#fcFile').click(); };
+    s.el.querySelector('#fcFile').onchange = async function(){
+      var f = this.files && this.files[0]; this.value = ''; if (!f) return;
+      D.toast('사진을 올리는 중…');
+      try { var u = await D.upload(RID, 'face', f); await setFace(u); } catch (e) { D.toast(D.errText(e.message || e)); }
+    };
     s.el.querySelector('#sGo').onclick = async function(){
       try { var p = { notify_owner: s.el.querySelector('#sOwn').checked, notify_all: s.el.querySelector('#sAll').checked, call_ok: s.el.querySelector('#sCall').checked, dm_ok: s.el.querySelector('#sDm').checked };
         var nn = s.el.querySelector('#sNick').value.trim(); if (nn && nn !== m.nick) p.nick = nn;
